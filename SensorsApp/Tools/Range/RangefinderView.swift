@@ -24,7 +24,7 @@ struct RangefinderView: View {
                 .pickerStyle(.segmented)
                 BigReading(value: estimate?.text ?? noReading, caption: caption)
                 picture
-                    .frame(height: 300)
+                    .frame(height: 260)
                     .clipShape(.rect(cornerRadius: 14))
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                 if let problem = finder.problem { ProblemLabel(problem) }

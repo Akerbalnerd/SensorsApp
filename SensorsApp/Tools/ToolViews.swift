@@ -31,6 +31,8 @@ struct BigReading: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
+        // It would start under the centered caption instead of at the left.
+        .listRowSeparator(.hidden, edges: .bottom)
     }
 }
 

@@ -112,7 +112,7 @@ final class ScreenshotTests: XCTestCase {
     func testTools() {
         screenshotPrefix = "screen-tools"
         let app = XCUIApplication()
-        app.launchArguments = ["-recordedReadings", "(speed, userAcceleration, pressure)", "-rangeMethod", "lidar"]
+        app.launchArguments = ["-recordedReadings", "(speed, userAcceleration, pressure)"]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
@@ -148,10 +148,15 @@ final class ScreenshotTests: XCTestCase {
         goBack(app)
 
         openTool("rangefinder", in: app)
-        for method in ["LiDAR", "Two lenses", "Size", "Tilt"] {
+        for (method, setting) in [
+            ("LiDAR", "The most accurate"), ("Two lenses", "Distance between lenses"),
+            ("Size", "Height of the target"), ("Tilt", "Height of the iPhone"),
+        ] {
             app.buttons[method].firstMatch.tap()
             let distance = app.staticTexts.matching(NSPredicate(format: "label MATCHES '.*[0-9] c?m.*Likely.*'")).firstMatch
             XCTAssertTrue(distance.waitForExistence(timeout: 5), "No distance with \(method)")
+            let text = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", setting)).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 5), "\(method) was not chosen")
             keepScreenshot(of: app)
         }
         goBack(app)

@@ -26,6 +26,8 @@ struct RecordingView: View {
                     }
                 } label: {
                     Label(recorder.isRecording ? "Stop" : "Record", systemImage: recorder.isRecording ? "stop.fill" : "record.circle")
+                        // A list otherwise gives the symbol the accent color.
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -193,12 +195,21 @@ private struct GraphView: View {
                     RuleMark(x: .value("Seconds", selectedTime)).foregroundStyle(.secondary)
                 }
             }
-            .chartYScale(domain: .automatic(includesZero: false))
+            .chartXScale(domain: 0...max(1, graph.points.last?.time ?? 1))
+            .chartYScale(domain: valueRange)
             .chartXAxisLabel("Seconds")
             .chartXSelection(value: $selectedTime)
             .frame(height: 170)
         }
         .padding(.vertical, 4)
+    }
+
+    /// A little more than the values, so that a reading that never changed has a scale too.
+    private var valueRange: ClosedRange<Double> {
+        let values = graph.points.map(\.value)
+        guard let low = values.min(), let high = values.max() else { return 0...1 }
+        let margin = high > low ? (high - low) * 0.05 : max(1, abs(high) * 0.1)
+        return (low - margin)...(high + margin)
     }
 
     private var caption: String {
