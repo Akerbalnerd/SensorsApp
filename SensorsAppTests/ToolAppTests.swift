@@ -40,3 +40,11 @@ struct RecorderTests {
         #expect(!file.columns[4].hasNumbers)
     }
 }
+
+struct SensorNeedsTests {
+    @Test func onlyWhatIsShownRuns() {
+        #expect(SensorNeeds([.pressure, .steps]).isEmpty)
+        #expect(SensorNeeds([.speed, .gyroscope]) == [.location, .rawMotion])
+        #expect(SensorNeeds([.trueHeading]).contains(.location))
+    }
+}

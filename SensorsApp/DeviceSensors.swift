@@ -29,22 +29,28 @@ final class DeviceSensors {
     }
 
     func refresh() {
+        // Assigning a value redraws whatever shows it, even if it is the same.
+        func update<Value: Equatable>(_ property: ReferenceWritableKeyPath<DeviceSensors, Value>, _ value: Value) {
+            if self[keyPath: property] != value { self[keyPath: property] = value }
+        }
         let device = UIDevice.current
-        batteryLevel = Double(device.batteryLevel).validReading.map { $0 * 100 }
-        batteryState = switch device.batteryState {
+        update(\.batteryLevel, Double(device.batteryLevel).validReading.map { $0 * 100 })
+        let batteryState = switch device.batteryState {
         case .charging: "Charging"
         case .full: "Full"
         case .unplugged: "On battery"
         default: noReading
         }
-        thermalState = switch ProcessInfo.processInfo.thermalState {
+        update(\.batteryState, batteryState)
+        let thermalState = switch ProcessInfo.processInfo.thermalState {
         case .nominal: "Normal"
         case .fair: "Warm"
         case .serious: "Hot"
         case .critical: "Too hot"
         @unknown default: noReading
         }
-        orientation = switch device.orientation {
+        update(\.thermalState, thermalState)
+        let orientation = switch device.orientation {
         case .portrait: "Upright"
         case .portraitUpsideDown: "Upside down"
         case .landscapeLeft: "Landscape, top to the left"
@@ -53,15 +59,16 @@ final class DeviceSensors {
         case .faceDown: "Face down"
         default: noReading
         }
+        update(\.orientation, orientation)
         let scene = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first
-        brightness = scene.map { $0.screen.brightness * 100 }
+        update(\.brightness, scene.map { $0.screen.brightness * 100 })
 
         let near = device.proximityState
         if near, !isNear { timesCovered += 1 }
-        isNear = near
+        update(\.isNear, near)
 
         recorder?.updateMeters()
-        soundLevel = recorder.map { Double($0.averagePower(forChannel: 0)) }
+        update(\.soundLevel, recorder.map { Double($0.averagePower(forChannel: 0)) })
     }
 
     /// Off by default because iOS blanks the screen while the sensor is covered.

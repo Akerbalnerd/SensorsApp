@@ -72,6 +72,17 @@ struct StereoTests {
         }
     }
 
+    @Test func aPreviousMatchGivesTheSameAnswer() throws {
+        let (near, far) = (pair(distance: 5), pair(distance: 5.3))
+        let matcher = StereoMatcher()
+        let first = try matcher.match(near).get()
+        let tracked = try matcher.match(far, previous: first).get()
+        #expect(abs(tracked.inverseDistance - 1 / 5.3) < 0.001)
+        // Far from the previous target it has to search again.
+        let moved = try matcher.match(pair(distance: 1.2), previous: first).get()
+        #expect(abs(moved.inverseDistance - 1 / 1.2) < 0.001)
+    }
+
     @Test func aPlainWallGivesNoDistance() {
         #expect(StereoMatcher().match(pair(distance: 3, plain: true)) == .failure(.plain))
     }

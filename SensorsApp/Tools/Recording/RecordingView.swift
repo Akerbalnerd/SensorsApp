@@ -14,7 +14,7 @@ struct RecordingView: View {
             Section {
                 if let start = recorder.startedAt {
                     BigReading(
-                        value: Duration.seconds(max(0, sensors.now.timeIntervalSince(start))).formatted(.time(pattern: .minuteSecond)),
+                        value: Duration.seconds(max(0, sensors.second.timeIntervalSince(start))).formatted(.time(pattern: .minuteSecond)),
                         caption: "\(recorder.lineCount.formatted()) lines saved")
                 }
                 Button {

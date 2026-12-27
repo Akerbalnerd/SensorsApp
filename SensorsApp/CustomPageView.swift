@@ -41,6 +41,7 @@ struct CustomPageView: View {
                 }
             }
         }
+        .needsSensors(SensorNeeds(page.readings).union(displayMode.needs))
         .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
 

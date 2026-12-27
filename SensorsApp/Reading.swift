@@ -145,19 +145,19 @@ struct ReadingValue {
 extension Reading {
     @MainActor
     func value(from sensors: Sensors) -> ReadingValue {
-        let fix = sensors.location.location
-        let heading = sensors.location.heading
-        let fused = sensors.motion.fused
-        let raw = sensors.motion.raw
-        let barometer = sensors.motion.barometer
-        let steps = sensors.motion.steps
+        // Looked up only when used. A row redraws whenever anything it has read changes.
+        var fix: CLLocation? { sensors.location.location }
+        var heading: CLHeading? { sensors.location.heading }
+        var fused: FusedMotion? { sensors.motion.fused }
+        var raw: RawMotion { sensors.motion.raw }
+        var barometer: Barometer { sensors.motion.barometer }
+        var steps: Steps? { sensors.motion.steps }
         let device = sensors.device
 
         switch self {
         case .speed:
             let unit = sensors.speedUnit
-            let speed = sensors.location.currentSpeed(at: sensors.now)
-            return ReadingValue(speed.map(unit.convert), decimals: 1, unit: unit.rawValue)
+            return ReadingValue(sensors.speed.map(unit.convert), decimals: 1, unit: unit.rawValue)
 
         case .latitude:
             return ReadingValue(fix?.validCoordinate?.latitude, decimals: 6, unit: "°")
@@ -174,7 +174,7 @@ extension Reading {
         case .floor:
             return ReadingValue(count: fix?.floor?.level)
         case .fixAge:
-            let age = fix.map { max(0, sensors.now.timeIntervalSince($0.timestamp)) }
+            let age = fix.map { max(0, sensors.second.timeIntervalSince($0.timestamp)) }
             return ReadingValue(age, decimals: 0, unit: "s ago")
 
         case .trueHeading:

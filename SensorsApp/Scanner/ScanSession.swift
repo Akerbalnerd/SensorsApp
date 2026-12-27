@@ -52,7 +52,7 @@ final class ScanSession {
         guard !Task.isCancelled, phase == .aiming else { return }
         let worker = worker
         camera.start(
-            wantsFrame: { worker.isIdle },
+            wantsFrame: { worker.wantsFrame },
             onFrame: { [weak self] frame in
                 worker.add(frame) { update in
                     Task { @MainActor in self?.show(update) }
@@ -163,6 +163,7 @@ private final class ScanWorker: @unchecked Sendable {
     private let lock = NSLock()
     private var isBusy = false
     private var isRecording = false
+    private var lastAimingFrame = DispatchTime(uptimeNanoseconds: 0)
 
     // Only used on the queue.
     private var scanner: ScanReconstructor?
@@ -172,13 +173,20 @@ private final class ScanWorker: @unchecked Sendable {
 
     init(settings: ScanSettings) { self.settings = settings }
 
-    var isIdle: Bool { lock.withLock { !isBusy } }
+    /// Every frame counts for a scan. For aiming, ten a second are enough.
+    var wantsFrame: Bool {
+        lock.withLock {
+            guard !isBusy else { return false }
+            return isRecording || DispatchTime.now().uptimeNanoseconds - lastAimingFrame.uptimeNanoseconds > 90_000_000
+        }
+    }
 
     func setRecording(_ on: Bool) { lock.withLock { isRecording = on } }
 
     func add(_ frame: CameraFrame, onUpdate: @escaping @Sendable (Update) -> Void) {
         let recording = lock.withLock {
             isBusy = true
+            if !isRecording { lastAimingFrame = .now() }
             return isRecording
         }
         queue.async { [self] in
@@ -187,7 +195,7 @@ private final class ScanWorker: @unchecked Sendable {
             var update = Update(
                 pose: Pose(), intrinsics: frame.depth.intrinsics, width: frame.depth.width,
                 distance: frame.depth.centerDistance)
-            if frameCount % 3 == 1 { update.picture = frame.depth.uprightPicture() }
+            if !recording || frameCount % 3 == 1 { update.picture = frame.depth.uprightPicture() }
             if recording {
                 let scanner = scanner ?? ScanReconstructor(settings: settings, startPose: frame.startPose)
                 self.scanner = scanner

@@ -23,7 +23,7 @@ enum SprintTarget: String, CaseIterable, Identifiable {
     }
 }
 
-/// Keeps the drive's best values. It goes on measuring while other pages are open.
+/// Keeps the drive's best values. It measures whenever GPS or motion is on, so also on the pages that show those.
 @MainActor
 @Observable
 final class DriveSession {
@@ -54,17 +54,20 @@ final class DriveSession {
 
     func refresh(from sensors: Sensors) {
         if let fix = sensors.location.location, fix.timestamp != lastFix,
-           let speed = sensors.location.currentSpeed(at: sensors.now) {
+           let speed = sensors.speed {
             lastFix = fix.timestamp
             timer.add(speed: speed, at: fix.timestamp)
-            topSpeed = max(topSpeed ?? 0, speed)
+            if speed > topSpeed ?? -1 { topSpeed = speed }
         }
-        guard let motion = sensors.motion.fused else { return }
-        let new = CarForce(acceleration: motion.userAcceleration, gravity: motion.gravity)
-        let eased = force?.eased(to: new, by: 0.3) ?? new
+        guard let motion = sensors.motion.fused else {
+            if force != nil { force = nil }
+            return
+        }
+        let measured = CarForce(acceleration: motion.userAcceleration, gravity: motion.gravity)
+        let eased = force?.eased(to: measured, by: 0.3) ?? measured
         force = eased
-        strongest.speedingUp = max(strongest.speedingUp, eased.forward)
-        strongest.braking = max(strongest.braking, -eased.forward)
-        strongest.turning = max(strongest.turning, abs(eased.right))
+        let new = (speedingUp: max(strongest.speedingUp, eased.forward), braking: max(strongest.braking, -eased.forward),
+                   turning: max(strongest.turning, abs(eased.right)))
+        if new != strongest { strongest = new }
     }
 }

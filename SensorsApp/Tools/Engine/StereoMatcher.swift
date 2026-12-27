@@ -26,24 +26,8 @@ struct GrayImage: Sendable {
         return result
     }
 
-    /// Smooth interpolation through the pixels. Nil too close to the edge.
-    @inline(__always) func sample(_ x: Float, _ y: Float) -> Float? {
-        guard x >= 1, y >= 1, x < Float(width - 2), y < Float(height - 2) else { return nil }
-        let (column, row) = (Int(x), Int(y))
-        let (a, b) = (Self.weights(x - Float(column)), Self.weights(y - Float(row)))
-        var sum: Float = 0
-        pixels.withUnsafeBufferPointer { pixels in
-            for v in 0..<4 {
-                let start = (row + v - 1) * width + column - 1
-                let line = SIMD4(pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3])
-                sum += (line * a).sum() * b[v]
-            }
-        }
-        return sum
-    }
-
     /// Catmull-Rom. Straight-line interpolation would pull matches toward whole pixels.
-    @inline(__always) private static func weights(_ t: Float) -> SIMD4<Float> {
+    @inline(__always) fileprivate static func weights(_ t: Float) -> SIMD4<Float> {
         SIMD4(
             t * (-0.5 + t * (1 - 0.5 * t)),
             1 + t * t * (-2.5 + 1.5 * t),
@@ -101,7 +85,11 @@ struct StereoMatcher {
     /// How far the second lens may point away from its calibration, in radians.
     var maxMisalignment: Float = 0.003
 
-    func match(_ pair: StereoPair, correction: SIMD2<Float> = .zero) -> Result<StereoMatch, StereoProblem> {
+    /// With a recent match of the same target as `previous`, only distances around it are tried first, which takes a
+    /// fraction of the work.
+    func match(
+        _ pair: StereoPair, correction: SIMD2<Float> = .zero, previous: StereoMatch? = nil
+    ) -> Result<StereoMatch, StereoProblem> {
         let factor = max(1, Int((pair.secondIntrinsics.fx / pair.mainIntrinsics.fx).rounded()))
         let second = pair.second.reduced(by: factor)
         let lens = pair.secondIntrinsics.scaled(
@@ -117,6 +105,15 @@ struct StereoMatcher {
         let step = 1 / pixels
         let slack = Int((maxMisalignment * lens.fx).rounded(.up))
         let last = Int((pixels / nearest).rounded(.up))
+        if let previous {
+            let shift = (previous.misalignment - correction) * SIMD2(lens.fx, lens.fy)
+            let across = shift.y * direction.x - shift.x * direction.y
+            let start = (along: previous.inverseDistance * pixels, across: across)
+            // Must stay near the start, or it has slid off to something else.
+            if case .success(let match) = refine(patch, second, from: start, step: step, lens: lens, correction: correction, reach: 4) {
+                return .success(match)
+            }
+        }
         var rows: [[Float]] = []
         for across in -slack...slack {
             // Slightly past infinity, because a misaligned lens can see a far target there.
@@ -136,10 +133,19 @@ struct StereoMatcher {
             if between < best.score - 0.15 { return .failure(.repetitive) }
         }
 
-        // Improve to a small part of a pixel by fitting a curve through nearby scores.
-        var along = Float(best.column - slack)
-        var across = Float(best.row - slack)
-        var score = best.score
+        return refine(
+            patch, second, from: (Float(best.column - slack), Float(best.row - slack)), step: step, lens: lens,
+            correction: correction, reach: 3)
+    }
+
+    /// Improves a match to a small part of a pixel by fitting a curve through nearby scores.
+    /// Fails if that leads further than `reach` pixels away.
+    private func refine(
+        _ patch: Patch, _ second: GrayImage, from start: (along: Float, across: Float), step: Float, lens: Intrinsics,
+        correction: SIMD2<Float>, reach limit: Float
+    ) -> Result<StereoMatch, StereoProblem> {
+        var (along, across) = start
+        var score: Float = 0
         var curvature: Float = 0
         for reach in [Float(1), 0.5, 0.5] {
             func at(_ a: Float, _ b: Float) -> Float? {
@@ -156,6 +162,7 @@ struct StereoMatcher {
             along += peak(left, right)
             across += peak(up, down)
         }
+        guard abs(along - start.along) < limit, abs(across - start.across) < limit else { return .failure(.noMatch) }
         guard score > 0.75 else { return .failure(.noMatch) }
         // An edge that runs along the search line looks the same everywhere on it.
         guard curvature > 0.002 else { return .failure(.plain) }
@@ -164,6 +171,7 @@ struct StereoMatcher {
         let samples = Float((2 * radius + 1) * (2 * radius + 1)) / 4
         let error = (2 * max(0.0005, 1 - score) / (curvature * samples)).squareRoot()
         let inverse = along * step
+        let direction = patch.searchLine.direction
         let shift = SIMD2(-direction.y, direction.x) * across
         return .success(StereoMatch(
             inverseDistance: inverse, matchingError: error * step,
@@ -258,17 +266,35 @@ private struct Patch {
     /// How well the pictures agree if the patch is this far away, from -1 to 1. Ignores brightness and contrast.
     func score(_ image: GrayImage, inverse: Float, across: Float, stride step: Int) -> Float? {
         let shift = SIMD2(-searchLine.direction.y, searchLine.direction.x) * across
+        // The patch stays a four-sided shape, so its corners tell whether all of it is in the picture.
+        func place(_ index: Int) -> SIMD2<Float> {
+            let point = rays[index] + offset * inverse
+            return SIMD2(
+                lens.fx * (point.x / point.z + correction.x) + lens.cx, lens.fy * (point.y / point.z + correction.y) + lens.cy) + shift
+        }
+        for corner in [0, side - 1, side * (side - 1), side * side - 1] {
+            let place = place(corner)
+            guard place.x >= 1, place.y >= 1, place.x < Float(image.width - 2), place.y < Float(image.height - 2) else { return nil }
+        }
         var (n, a, b, aa, bb, ab): (Float, Float, Float, Float, Float, Float) = (0, 0, 0, 0, 0, 0)
-        for row in stride(from: 0, to: side, by: step) {
-            for column in stride(from: 0, to: side, by: step) {
-                let index = row * side + column
-                let point = rays[index] + offset * inverse
-                guard point.z > 0, let other = image.sample(
-                    lens.fx * (point.x / point.z + correction.x) + lens.cx + shift.x,
-                    lens.fy * (point.y / point.z + correction.y) + lens.cy + shift.y) else { return nil }
-                let value = values[index]
-                n += 1; a += value; b += other
-                aa += value * value; bb += other * other; ab += value * other
+        image.pixels.withUnsafeBufferPointer { pixels in
+            for row in stride(from: 0, to: side, by: step) {
+                for column in stride(from: 0, to: side, by: step) {
+                    let index = row * side + column
+                    let place = place(index)
+                    let (x, y) = (Int(place.x), Int(place.y))
+                    let across = GrayImage.weights(place.x - Float(x))
+                    let down = GrayImage.weights(place.y - Float(y))
+                    var other: Float = 0
+                    for line in 0..<4 {
+                        let start = (y + line - 1) * image.width + x - 1
+                        let values = SIMD4(pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3])
+                        other += (values * across).sum() * down[line]
+                    }
+                    let value = values[index]
+                    n += 1; a += value; b += other
+                    aa += value * value; bb += other * other; ab += value * other
+                }
             }
         }
         let product = (aa - a * a / n) * (bb - b * b / n)

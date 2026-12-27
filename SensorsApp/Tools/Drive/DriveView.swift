@@ -41,6 +41,7 @@ struct DriveView: View {
         }
         .monospacedDigit()
         .toolStyle(title: "Drive")
+        .needsSensors([.location, .fusedMotion])
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Reset") { drive.reset() }
@@ -49,7 +50,7 @@ struct DriveView: View {
     }
 
     private var speed: some View {
-        let speed = sensors.location.currentSpeed(at: sensors.now)
+        let speed = sensors.speed
         return BigReading(
             value: format(speed.map(sensors.speedUnit.convert), decimals: 0), unit: sensors.speedUnit.rawValue,
             caption: sensors.speedCaption)

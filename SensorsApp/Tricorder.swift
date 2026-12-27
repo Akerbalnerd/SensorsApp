@@ -104,9 +104,13 @@ private struct Light: View {
     let isOn: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(isOn ? color : color.opacity(0.18))
-            .shadow(color: isOn ? color : .clear, radius: 5)
+        let shape = RoundedRectangle(cornerRadius: 2)
+        // Even an invisible shadow takes work to draw, and there are many of these.
+        if isOn {
+            shape.fill(color).shadow(color: color, radius: 5)
+        } else {
+            shape.fill(color.opacity(0.18))
+        }
     }
 }
 
@@ -143,7 +147,7 @@ private struct SensorLights: View {
     @Environment(Sensors.self) private var sensors
 
     var body: some View {
-        let hasFix = sensors.location.location.map { sensors.now.timeIntervalSince($0.timestamp) < 10 } ?? false
+        let hasFix = sensors.location.location.map { sensors.second.timeIntervalSince($0.timestamp) < 10 } ?? false
         VStack(spacing: 14) {
             light("ALPHA", sensor: "GPS", color: TricorderStyle.green, isOn: hasFix)
             light("BETA", sensor: "Motion", color: TricorderStyle.amber, isOn: sensors.motion.fused != nil)
@@ -287,7 +291,7 @@ private struct TricorderSpeed: View {
 
     var body: some View {
         @Bindable var sensors = sensors
-        let speed = sensors.location.currentSpeed(at: sensors.now)
+        let speed = sensors.speed
         VStack(alignment: .leading, spacing: 12) {
             Text(format(speed.map(sensors.speedUnit.convert), decimals: 1))
                 .font(.system(size: 96, weight: .bold))

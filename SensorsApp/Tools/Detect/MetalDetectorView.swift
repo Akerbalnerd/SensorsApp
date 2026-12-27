@@ -90,6 +90,7 @@ struct MetalDetectorView: View {
         }
         .monospacedDigit()
         .toolStyle(title: "Metal detector")
+        .needsSensors([.fusedMotion, .rawMotion])
         .onChange(of: sensors.now) { detector.refresh(from: sensors) }
         .sensoryFeedback(.impact, trigger: detector.ticks)
     }

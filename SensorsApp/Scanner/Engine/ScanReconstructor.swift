@@ -252,7 +252,8 @@ private struct PackedFrame {
     let unit: Float
     let depth: [UInt16]
     let confidence: [UInt8]
-    let color: [SIMD4<UInt8>]
+    /// Red, green and blue of only the pixels that have depth. No others are ever used, and they are often the most.
+    let color: [UInt8]
 
     init(_ frame: RawDepthFrame, maxDepth: Float) {
         width = frame.width
@@ -262,11 +263,30 @@ private struct PackedFrame {
         self.unit = unit
         depth = frame.depth.map { $0 > 0 && $0 <= maxDepth ? UInt16(($0 / unit).rounded()) : 0 }
         confidence = frame.confidence.map { UInt8(($0 * 255).rounded()) }
-        color = frame.color
+        var color: [UInt8] = []
+        if !frame.color.isEmpty {
+            color.reserveCapacity(3 * depth.reduce(0) { $0 + ($1 > 0 ? 1 : 0) })
+            for (depth, pixel) in zip(depth, frame.color) where depth > 0 {
+                color.append(pixel.x)
+                color.append(pixel.y)
+                color.append(pixel.z)
+            }
+        }
+        self.color = color
     }
 
     var unpacked: RawDepthFrame {
         RawDepthFrame(width: width, height: height, intrinsics: intrinsics, depth: depth.map { Float($0) * unit },
-                      confidence: confidence.map { Float($0) / 255 }, color: color)
+                      confidence: confidence.map { Float($0) / 255 }, color: unpackedColor)
+    }
+
+    private var unpackedColor: [SIMD4<UInt8>] {
+        guard !color.isEmpty else { return [] }
+        var next = 0
+        return depth.map { depth in
+            guard depth > 0 else { return .zero }
+            defer { next += 3 }
+            return SIMD4(color[next], color[next + 1], color[next + 2], 255)
+        }
     }
 }

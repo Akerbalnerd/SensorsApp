@@ -27,6 +27,9 @@ final class Recorder {
     var isRecording: Bool { startedAt != nil }
 
     @ObservationIgnored private var file: FileHandle?
+    /// Keeps the recorded sensors running, whichever page is open.
+    @ObservationIgnored private let request = UUID()
+    @ObservationIgnored private weak var sensors: Sensors?
     @ObservationIgnored private var lastLine = Date.distantPast
     /// A change of unit halfway would mix two units in one column.
     @ObservationIgnored private var speedUnit = SpeedUnit.kilometersPerHour
@@ -71,6 +74,8 @@ final class Recorder {
             lineCount = 0
             lastLine = .distantPast
             startedAt = .now
+            self.sensors = sensors
+            sensors.request(SensorNeeds(readings).union(pace == .fast ? .device : []), for: request)
         } catch {
             problem = "The recording could not be started. \(error.localizedDescription)"
         }
@@ -80,6 +85,8 @@ final class Recorder {
         try? file?.close()
         file = nil
         startedAt = nil
+        sensors?.request([], for: request)
+        sensors = nil
     }
 
     /// Adds a line if it is time for one. Called on every refresh of the readings.
@@ -101,8 +108,7 @@ final class Recorder {
 
     private func fields(for reading: Reading, from sensors: Sensors) -> [String] {
         if reading == .speed {
-            let speed = sensors.location.currentSpeed(at: sensors.now).map(speedUnit.convert)
-            return [speed.map(Self.number) ?? ""]
+            return [sensors.speed.map(speedUnit.convert).map(Self.number) ?? ""]
         }
         return reading.value(from: sensors).parts.map { part in
             part.number.map(Self.number) ?? (part.text == noReading ? "" : part.text)

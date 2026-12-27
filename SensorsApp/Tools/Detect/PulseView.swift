@@ -17,6 +17,7 @@ final class PulseMeter {
     @ObservationIgnored private var coveredSince: Double?
     @ObservationIgnored private var usesGreen = false
     @ObservationIgnored private var lastEstimate = 0.0
+    @ObservationIgnored private var lastRate = 0.0
     @ObservationIgnored private lazy var camera = ToolCamera()
 
     func start() async {
@@ -60,7 +61,7 @@ final class PulseMeter {
         result = nil
         wave = []
         estimator.reset()
-        (coveredSince, lastEstimate) = (nil, 0)
+        (coveredSince, lastEstimate, lastRate) = (nil, 0, 0)
     }
 
     private func add(time: Double, red: Double, green: Double, blue: Double) {
@@ -92,6 +93,9 @@ final class PulseMeter {
         guard time - lastEstimate > 0.1 || lastEstimate == 0 else { return }
         lastEstimate = time
         wave = Array(estimator.wave.suffix(180))
+        // The rate changes slowly, and finding it is the larger part of the work.
+        guard time - lastRate > 0.5 || lastRate == 0 else { return }
+        lastRate = time
         result = estimator.estimate()
     }
 }

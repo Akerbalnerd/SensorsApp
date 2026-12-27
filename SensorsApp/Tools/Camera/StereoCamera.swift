@@ -40,6 +40,9 @@ final class StereoCamera: NSObject, @unchecked Sendable {
     private var isConfigured = false
     private var correction = SIMD2<Float>.zero
     private var lastTime = 0.0
+    /// The latest match, and how many pictures ago the whole range of distances was searched.
+    private var previous: StereoMatch?
+    private var picturesSinceSearch = 0
     private let matcher = StereoMatcher()
     private var onReading: @Sendable (StereoReading) -> Void = { _ in }
 
@@ -67,12 +70,13 @@ final class StereoCamera: NSObject, @unchecked Sendable {
     }
 
     func setCorrection(_ correction: SIMD2<Float>) {
-        queue.async { [self] in self.correction = correction }
+        queue.async { [self] in (self.correction, previous) = (correction, nil) }
     }
 
     func stop() {
         queue.async { [self] in
             session.stopRunning()
+            previous = nil
             onReading = { _ in }
         }
     }
@@ -186,7 +190,12 @@ extension StereoCamera: AVCaptureDataOutputSynchronizerDelegate {
         secondLens.cy -= Float(rows.lowerBound)
         pair.second = secondCrop
         pair.secondIntrinsics = secondLens
-        onReading(StereoReading(result: matcher.match(pair, correction: correction), geometry: geometry))
+        // Now and then the whole range, in case it has locked on to the wrong thing.
+        picturesSinceSearch += 1
+        if picturesSinceSearch > 10 { (previous, picturesSinceSearch) = (nil, 0) }
+        let result = matcher.match(pair, correction: correction, previous: previous)
+        previous = try? result.get()
+        onReading(StereoReading(result: result, geometry: geometry))
     }
 
     private static func intrinsics(_ buffer: CMSampleBuffer) -> Intrinsics? {

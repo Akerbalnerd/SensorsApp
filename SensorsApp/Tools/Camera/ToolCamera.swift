@@ -114,12 +114,14 @@ final class ToolCamera: NSObject, @unchecked Sendable {
         guard session.canAddInput(input) else { throw CameraProblem.failed("The back camera is not available.") }
         session.addInput(input)
         switch job {
-        case .light, .pulse:
+        case .light:
+            session.sessionPreset = .vga640x480
+        case .pulse:
             session.sessionPreset = .vga640x480
             let output = AVCaptureVideoDataOutput()
             output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
             output.alwaysDiscardsLateVideoFrames = true
-            if job == .pulse { output.setSampleBufferDelegate(self, queue: queue) }
+            output.setSampleBufferDelegate(self, queue: queue)
             guard session.canAddOutput(output) else { throw CameraProblem.failed("The back camera gives no video.") }
             session.addOutput(output)
         case .aim:
@@ -153,6 +155,10 @@ final class ToolCamera: NSObject, @unchecked Sendable {
         try device.lockForConfiguration()
         device.activeFormat = best.format
         device.activeDepthDataFormat = best.depth
+        // Fast enough to aim, for half the work.
+        if best.format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 15 && $0.maxFrameRate >= 15 }) {
+            device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 15)
+        }
         device.unlockForConfiguration()
     }
 

@@ -34,6 +34,7 @@ struct RangefinderView: View {
         }
         .monospacedDigit()
         .toolStyle(title: "Rangefinder")
+        .needsSensors(method == .tilt ? .fusedMotion : [])
         // Restarts when the method changes, and stops in the background.
         .task(id: "\(method.rawValue) \(scenePhase == .background)") {
             if scenePhase == .background { finder.stop() } else { await finder.start(method) }

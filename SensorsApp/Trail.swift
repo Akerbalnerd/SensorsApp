@@ -116,7 +116,7 @@ struct TrailHero: View {
     private var content: (value: String, unit: String, caption: String) {
         switch kind {
         case .speed:
-            let speed = sensors.location.currentSpeed(at: sensors.now)
+            let speed = sensors.speed
             return (
                 format(speed.map(sensors.speedUnit.convert), decimals: 0),
                 sensors.speedUnit.rawValue,

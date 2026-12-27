@@ -161,7 +161,7 @@ private struct LCARSSpeed: View {
     @Environment(Sensors.self) private var sensors
 
     var body: some View {
-        let speed = sensors.location.currentSpeed(at: sensors.now)
+        let speed = sensors.speed
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(format(speed.map(sensors.speedUnit.convert), decimals: 1))

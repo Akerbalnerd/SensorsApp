@@ -31,6 +31,7 @@ struct ReadingsPage: View {
                 }
             }
         }
+        .needsSensors(displayMode.needs.union(groups.reduce(into: []) { $0.formUnion($1.needs) }))
         // Outside the switch, so that choosing a mode doesn't close the sheet.
         .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
@@ -84,7 +85,7 @@ private struct SpeedView: View {
 
     var body: some View {
         @Bindable var sensors = sensors
-        let speed = sensors.location.currentSpeed(at: sensors.now)
+        let speed = sensors.speed
         VStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(format(speed.map(sensors.speedUnit.convert), decimals: 1))
