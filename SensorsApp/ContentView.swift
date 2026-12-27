@@ -16,6 +16,8 @@ struct ContentView: View {
                 .tabItem { Label("Motion", systemImage: "gyroscope") }
             ReadingsPage(title: "Phone", groups: [.barometer, .steps, .device])
                 .tabItem { Label("Phone", systemImage: "iphone") }
+            ScannerView()
+                .tabItem { Label("3D Scan", systemImage: "cube.transparent") }
         }
         .environment(sensors)
         .environment(customPage)

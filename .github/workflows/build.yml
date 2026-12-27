@@ -19,12 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: TEMP print SDK header
-        run: |
-          H=$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks
-          cat $H/AVFoundation.framework/Headers/AVCameraCalibrationData.h
-          grep -n -B2 -A25 "capturedDepthData\|sceneDepth" $H/ARKit.framework/Headers/ARFrame.h | head -120
-
       - name: Test in the simulator while it moves at 20 m/s
         run: |
           device=$(xcrun simctl list devices available -j |
@@ -41,7 +35,7 @@ jobs:
           mkdir build/screenshots
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/attachments/manifest.json |
             while IFS=$'\t' read -r file name; do
-              case "$name" in screen-*) cp "build/attachments/$file" "build/screenshots/${name%%_*}.png" ;; esac
+              case "$name" in screen-*|scan-*) cp "build/attachments/$file" "build/screenshots/${name%%_*}.png" ;; esac
             done
           ls build/screenshots
 

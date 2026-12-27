@@ -87,6 +87,40 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
     }
 
+    /// The simulator has a made-up camera, so this covers everything but the sensors.
+    func testScanning() {
+        let app = XCUIApplication()
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+
+        app.tabBars.buttons["3D Scan"].tap()
+        keepScreenshot(of: app, named: "scan")
+        app.buttons["New scan"].tap()
+        let start = app.buttons["Start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: start)
+        waitForExpectations(timeout: 20)
+        keepScreenshot(of: app, named: "scan")
+        start.tap()
+        Thread.sleep(forTimeInterval: 8)
+        keepScreenshot(of: app, named: "scan")
+        app.buttons["Finish"].tap()
+
+        let measure = app.buttons["Measure"]
+        XCTAssertTrue(measure.waitForExistence(timeout: 120), "The scan did not finish")
+        Thread.sleep(forTimeInterval: 2)
+        keepScreenshot(of: app, named: "scan")
+        measure.tap()
+        for x in [0.42, 0.58] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.47)).tap()
+            Thread.sleep(forTimeInterval: 1) // Two quick taps would be a double tap.
+        }
+        XCTAssertTrue(app.buttons["Correct size"].waitForExistence(timeout: 5), "No length after tapping two points")
+        app.buttons["Color"].tap()
+        keepScreenshot(of: app, named: "scan")
+    }
+
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
     }
@@ -101,7 +135,7 @@ final class ScreenshotTests: XCTestCase {
         bottom.press(forDuration: 0.05, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
-    private func keepScreenshot(of app: XCUIApplication) {
+    private func keepScreenshot(of app: XCUIApplication, named name: String = "screen") {
         Thread.sleep(forTimeInterval: 1) // Let animations finish.
         screenshotCount += 1
         let screenshot = XCTAttachment(screenshot: app.screenshot())

@@ -47,7 +47,7 @@ enum MotionHint: Sendable {
     case world(Pose)
 }
 
-enum ScanStatus: Sendable {
+enum ScanStatus: Sendable, Equatable {
     /// No usable surface in range yet.
     case nothingInRange
     case scanning
