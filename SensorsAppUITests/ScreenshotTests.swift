@@ -86,10 +86,6 @@ final class ScreenshotTests: XCTestCase {
         chooseMode("trail", in: app)
         XCTAssertTrue(plotKey.waitForNonExistence(timeout: 5), "The tricorder did not turn off")
         keepScreenshotsOfPages(of: app, as: "screen-trail")
-        XCUIDevice.shared.appearance = .dark
-        app.tabBars.buttons["Location"].tap()
-        keepScreenshot(of: app)
-        XCUIDevice.shared.appearance = .light
 
         chooseMode("standard", in: app)
     }

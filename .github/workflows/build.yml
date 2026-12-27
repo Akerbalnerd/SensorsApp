@@ -40,6 +40,21 @@ jobs:
             done
           ls build/screenshots
 
+      # The UI tests can't switch the simulator to dark mode, so this checks that by hand.
+      - name: Take screenshots in dark mode and right after launch
+        run: |
+          app=com.akerbalnerd.SensorsApp
+          xcrun simctl install booted build/sim/Build/Products/Debug-iphonesimulator/SensorsApp.app
+          xcrun simctl launch booted $app -displayMode lcars
+          sleep 8
+          xcrun simctl io booted screenshot build/screenshots/screen-launch-lcars.png
+          xcrun simctl terminate booted $app
+          xcrun simctl launch booted $app -displayMode trail
+          sleep 5
+          xcrun simctl ui booted appearance dark
+          sleep 5
+          xcrun simctl io booted screenshot build/screenshots/screen-trail-night.png
+
       # Lets the screenshots be read from the log where the download isn't reachable.
       - name: Print the screenshots
         if: ${{ !cancelled() }}

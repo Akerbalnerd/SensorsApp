@@ -29,7 +29,7 @@ enum DisplayMode: String, CaseIterable, Identifiable {
     var usesCondensedCapitals: Bool { self == .lcars || self == .tricorder }
 
     /// Sets the dark looks to dark and lets the others follow the system.
-    /// SwiftUI's preferredColorScheme stops following the system once it has forced a scheme.
+    /// Set on the window, so that an open sheet changes too.
     @MainActor
     func applyInterfaceStyle() {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
