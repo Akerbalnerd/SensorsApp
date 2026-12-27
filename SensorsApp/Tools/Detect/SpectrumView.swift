@@ -23,12 +23,7 @@ final class SoundSpectrum {
         // A made-up sound: a hum, a voice-like tone with overtones, and noise.
         while !Task.isCancelled, generation == self.generation {
             let time = Date.now.timeIntervalSinceReferenceDate
-            let decibels = (0..<2048).map { bin -> Float in
-                let frequency = Double(bin) * 48_000 / 4096
-                let tones = [(120.0, -50.0), (440, -28), (880, -38), (1320, -47), (3500, -58)]
-                let tone = tones.map { $0.1 + 3 * sin(time * 3 + $0.0) - pow((frequency - $0.0) / 14, 2) }.max() ?? -200
-                return Float(max(tone, -78 - frequency / 1500 + Double.random(in: -4...4)))
-            }
+            let decibels = (0..<2048).map { Self.sampleLevel(Double($0) * 48_000 / 4096, at: time) }
             show(decibels, binWidth: 48_000 / 4096, generation)
             try? await Task.sleep(for: .milliseconds(80))
         }
@@ -56,6 +51,18 @@ final class SoundSpectrum {
         }
         #endif
     }
+
+    #if targetEnvironment(simulator)
+    private static func sampleLevel(_ frequency: Double, at time: Double) -> Float {
+        let tones: [(frequency: Double, level: Double)] = [(120, -50), (440, -28), (880, -38), (1320, -47), (3500, -58)]
+        var level = -78 - frequency / 1500 + Double.random(in: -4...4)
+        for tone in tones {
+            let distance = (frequency - tone.frequency) / 14
+            level = max(level, tone.level + 3 * sin(time * 3 + tone.frequency) - distance * distance)
+        }
+        return Float(level)
+    }
+    #endif
 
     func stop() {
         generation += 1
