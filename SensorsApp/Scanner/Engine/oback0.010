@@ -1,0 +1,11 @@
+frame 0 pose error 1.03 mm 0.026° blocks 1685 scanning
+frame 45 pose error 7.12 mm 0.044° blocks 5431 scanning
+frame 90 pose error 12.79 mm 0.193° blocks 10995 scanning
+frame 135 pose error 18.31 mm 0.285° blocks 15054 scanning
+end error 14.21 mm 0.296°; lost 0/180; 47.0 ms/frame worst 90.6; keyframes 140
+live mesh
+   tris 1131153  rms 8.271 mm  median 4.241  p95 19.515  p99 22.637 max 30.99  bias -1.079
+final (19.7 s)
+   tris 1113095  rms 8.116 mm  median 4.115  p95 18.953  p99 22.309 max 31.47  bias -1.144
+open/bad edges (9345, 0) verts 561146
+outward normals 0.99916244

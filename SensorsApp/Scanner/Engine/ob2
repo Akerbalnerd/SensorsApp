@@ -1,0 +1,11 @@
+frame 0 pose error 0.00 mm 0.000° blocks 341 scanning arkit err 0.0
+frame 45 pose error 0.46 mm 0.099° blocks 617 scanning arkit err 0.0
+frame 90 pose error 0.58 mm 0.060° blocks 854 tooFast arkit err 0.0
+frame 135 pose error 0.71 mm 0.063° blocks 982 scanning arkit err 0.0
+end error 0.31 mm 0.050°; lost 0/180; 61.4 ms/frame worst 124.2; keyframes 90
+live mesh
+   tris 78940  rms 0.253 mm  median 0.180  p95 0.447  p99 0.526 max 2.09  bias 0.190
+final (17.0 s)
+   tris 316927  rms 0.211 mm  median 0.131  p95 0.399  p99 0.455 max 0.78  bias 0.144
+open/bad edges (2367, 0) verts 159478
+outward normals 1.0
