@@ -9,11 +9,19 @@ struct BigReading: View {
     var caption = ""
     @Environment(\.displayMode) private var displayMode
 
+    private var design: Font.Design {
+        switch displayMode {
+        case .standard, .trail: .rounded
+        case .lcars, .tricorder: .default
+        case .terminal: .monospaced
+        }
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(value)
-                    .font(.system(size: 64, weight: .semibold, design: displayMode.usesCondensedCapitals ? .default : .rounded))
+                    .font(.system(size: 64, weight: .semibold, design: design))
                     .fontWidth(displayMode.usesCondensedCapitals ? .condensed : .standard)
                     .monospacedDigit()
                     .lineLimit(1)

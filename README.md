@@ -18,6 +18,9 @@ The gear button opens Settings, where you choose a display mode:
   the lights show which sensors are delivering readings.
 - **Rivian style** is an illustrated dashboard inspired by Rivian's vehicles. The scenery moves at your GPS speed,
   and it switches between day and night with the phone's light and dark mode.
+- **Terminal** lists every reading as a line of text on one page, which replaces the first four tabs. The button at the top
+  right turns the microphone level and the proximity sensor on, and sets the speed unit. All motion and location sensors
+  run in this mode, so it uses more battery than a page with a few readings.
 
 | Section | What it shows |
 | --- | --- |

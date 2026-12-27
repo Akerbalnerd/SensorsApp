@@ -59,7 +59,7 @@ jobs:
         run: |
           app=com.akerbalnerd.SensorsApp
           seconds() { ps -o time= -p "$1" | awk -F: '{ total = 0; for (i = 1; i <= NF; i++) total = total * 60 + $i; print total }'; }
-          for mode in standard lcars tricorder trail; do
+          for mode in standard lcars tricorder trail terminal; do
             xcrun simctl terminate booted $app || true
             pid=$(xcrun simctl launch booted $app -displayMode $mode | awk '{ print $2 }')
             sleep 8

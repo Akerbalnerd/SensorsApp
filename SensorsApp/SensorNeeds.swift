@@ -44,6 +44,7 @@ extension DisplayMode {
         case .lcars: .fusedMotion // The plot.
         case .tricorder: [.location, .heading, .fusedMotion] // The lights and the plot.
         case .trail: .location // The scenery.
+        case .terminal: SensorNeeds(Reading.allCases)
         }
     }
 }

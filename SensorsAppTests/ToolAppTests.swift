@@ -41,6 +41,26 @@ struct RecorderTests {
     }
 }
 
+@MainActor
+struct TerminalTests {
+    @Test func namesFitTheirColumn() {
+        let names = Reading.allCases.map(\.terminalName)
+        #expect(Set(names).count == names.count)
+        #expect(names.allSatisfy { $0.count < Reading.terminalNameWidth })
+    }
+
+    @Test func linesKeepTheirWidth() {
+        let small = ReadingValue(Vector(x: 0.001, y: -0.02, z: 1), unit: "g").terminalText
+        #expect(small == "x  0.001 y -0.020 z  1.000 g")
+        #expect(ReadingValue(Vector(x: -10, y: 9.5, z: 0), unit: "g").terminalText.count == small.count)
+        #expect(ReadingValue(12.34, decimals: 1, unit: "m").terminalText == "12.3 m")
+    }
+
+    @Test func everySensorRuns() {
+        #expect(SensorNeeds.single.allSatisfy(DisplayMode.terminal.needs.contains))
+    }
+}
+
 struct SensorNeedsTests {
     @Test func onlyWhatIsShownRuns() {
         #expect(SensorNeeds([.pressure, .steps]).isEmpty)

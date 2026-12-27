@@ -4,15 +4,15 @@ import SwiftUI
 struct ReadingsPage: View {
     let title: String
     let groups: [ReadingGroup]
+    @Binding var isShowingSettings: Bool
     @Environment(Sensors.self) private var sensors
     @Environment(\.displayMode) private var displayMode
-    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
             Group {
                 switch displayMode {
-                case .standard:
+                case .standard, .terminal: // The terminal has a page of its own.
                     list
                 case .lcars:
                     LCARSReadingsPage(title: title, groups: groups) { footer(for: $0) }
@@ -32,8 +32,6 @@ struct ReadingsPage: View {
             }
         }
         .needsSensors(displayMode.needs.union(groups.reduce(into: []) { $0.formUnion($1.needs) }))
-        // Outside the switch, so that choosing a mode doesn't close the sheet.
-        .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
 
     private var list: some View {

@@ -87,7 +87,29 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(plotKey.waitForNonExistence(timeout: 5), "The tricorder did not turn off")
         keepScreenshotsOfPages(of: app, as: "screen-trail")
 
+        // Chosen from a page that this mode doesn't have.
+        chooseMode("terminal", in: app)
+        screenshotPrefix = "screen-terminal"
+        screenshotCount = 0
+        let line = element("line-speed", in: app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "The terminal did not turn on")
+        XCTAssertTrue(element("line-soundLevel", in: app).isHittable, "Not everything fits on the page")
+        XCTAssertFalse(app.tabBars.buttons["Location"].exists)
+        keepScreenshot(of: app)
+        app.buttons["Options"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Proximity sensor"].firstMatch.waitForExistence(timeout: 5), "No options")
+        keepScreenshot(of: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.tabBars.buttons["Tools"].tap()
+        openTool("scan", in: app)
+        goBack(app)
+        openTool("metalDetector", in: app)
+        keepScreenshot(of: app)
+        app.tabBars.buttons["Terminal"].tap()
+
         chooseMode("standard", in: app)
+        XCTAssertTrue(app.tabBars.buttons["Location"].waitForExistence(timeout: 5), "The other pages did not return")
     }
 
     private func keepScreenshotsOfPages(of app: XCUIApplication, as prefix: String) {
