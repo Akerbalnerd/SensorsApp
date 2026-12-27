@@ -1,0 +1,81 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test in the simulator while it moves at 20 m/s
+        run: |
+          device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17")][0].udid')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl location "$device" start --speed=20 37.33,-122.03 37.43,-122.13
+          xcodebuild test -project SensorsApp.xcodeproj -scheme SensorsApp \
+            -destination "id=$device" -derivedDataPath build/sim -resultBundlePath build/tests.xcresult \
+            -parallel-testing-enabled NO
+
+      - name: Collect the screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments
+          mkdir build/screenshots
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/attachments/manifest.json |
+            while IFS=$'\t' read -r file name; do
+              case "$name" in screen-*) cp "build/attachments/$file" "build/screenshots/${name%%_*}.png" ;; esac
+            done
+          ls build/screenshots
+
+      # The UI tests can't switch the simulator to dark mode, so this checks that by hand.
+      - name: Take screenshots in dark mode and right after launch
+        run: |
+          app=com.akerbalnerd.SensorsApp
+          xcrun simctl install booted build/sim/Build/Products/Debug-iphonesimulator/SensorsApp.app
+          xcrun simctl launch booted $app -displayMode lcars
+          sleep 8
+          xcrun simctl io booted screenshot build/screenshots/screen-launch-lcars.png
+          xcrun simctl terminate booted $app
+          xcrun simctl launch booted $app -displayMode trail
+          sleep 5
+          xcrun simctl ui booted appearance dark
+          sleep 5
+          xcrun simctl io booted screenshot build/screenshots/screen-trail-night.png
+
+      # Lets the screenshots be read from the log where the download isn't reachable.
+      - name: Print the screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for file in build/screenshots/*.png; do
+            echo "BEGIN-IMAGE $(basename "$file")"
+            base64 -b 4000 -i "$file"
+            echo "END-IMAGE"
+          done
+
+      - name: Build an unsigned app for iPhone
+        run: |
+          xcodebuild build -project SensorsApp.xcodeproj -scheme SensorsApp -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/SensorsApp.app build/Payload/
+          cd build && zip -qry SensorsApp-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SensorsApp
+          path: |
+            build/SensorsApp-unsigned.ipa
+            build/screenshots/

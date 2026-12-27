@@ -1,0 +1,57 @@
+import CoreLocation
+import Observation
+
+@MainActor
+@Observable
+final class LocationSensor: NSObject {
+    private(set) var location: CLLocation?
+    private(set) var heading: CLHeading?
+    private(set) var isDenied = false
+    private(set) var isApproximate = false
+
+    private let manager = CLLocationManager()
+
+    func start() {
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        manager.distanceFilter = kCLDistanceFilterNone
+        manager.activityType = .otherNavigation
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.headingFilter = kCLHeadingFilterNone
+        manager.requestWhenInUseAuthorization()
+    }
+
+    /// Speed in m/s, or nil when there is no usable reading. An old fix does not count as the current speed.
+    func currentSpeed(at now: Date) -> Double? {
+        guard let location, now.timeIntervalSince(location.timestamp) < 10 else { return nil }
+        return location.speed.validReading
+    }
+}
+
+extension LocationSensor: @preconcurrency CLLocationManagerDelegate {
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        isDenied = status == .denied || status == .restricted
+        isApproximate = manager.accuracyAuthorization == .reducedAccuracy
+
+        if status == .authorizedWhenInUse || status == .authorizedAlways {
+            manager.startUpdatingLocation()
+            if CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
+        } else {
+            location = nil
+            heading = nil
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        location = locations.last
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        heading = newHeading
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // Core Location keeps trying after a failed fix, and the screen shows the last fix's age.
+    }
+}
