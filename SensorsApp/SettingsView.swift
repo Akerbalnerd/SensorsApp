@@ -1,15 +1,6 @@
 import SwiftUI
 
-struct SettingsButton: View {
-    @State private var isShowingSettings = false
-
-    var body: some View {
-        Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
-            .sheet(isPresented: $isShowingSettings) { SettingsView() }
-    }
-}
-
-private struct SettingsView: View {
+struct SettingsView: View {
     @AppStorage(DisplayMode.storageKey) private var displayMode = DisplayMode.standard
     @Environment(\.dismiss) private var dismiss
 

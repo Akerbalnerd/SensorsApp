@@ -4,6 +4,7 @@ import SwiftUI
 struct CustomPageView: View {
     @Environment(CustomPage.self) private var page
     @Environment(\.displayMode) private var displayMode
+    @State private var isShowingSettings = false
     @State private var isEditing = false
     @State private var library = TricorderLibrary.readings
     @State private var isTargeted = false
@@ -30,7 +31,9 @@ struct CustomPageView: View {
             .navigationTitle(displayMode == .lcars ? "" : "My page")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(isEditing ? "Done" : "Edit") {
                         withAnimation { isEditing.toggle() }
@@ -38,6 +41,7 @@ struct CustomPageView: View {
                 }
             }
         }
+        .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
 
     private var device: some View {

@@ -6,6 +6,7 @@ struct ReadingsPage: View {
     let groups: [ReadingGroup]
     @Environment(Sensors.self) private var sensors
     @Environment(\.displayMode) private var displayMode
+    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -25,9 +26,13 @@ struct ReadingsPage: View {
             .navigationTitle(displayMode == .lcars ? "" : title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { SettingsButton() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                }
             }
         }
+        // Outside the switch, so that choosing a mode doesn't close the sheet.
+        .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
 
     private var list: some View {
