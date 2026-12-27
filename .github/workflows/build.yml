@@ -30,17 +30,19 @@ jobs:
             -parallel-testing-enabled NO
 
       - name: Collect the screenshots
+        if: ${{ !cancelled() }}
         run: |
           xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments
           mkdir build/screenshots
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/attachments/manifest.json |
             while IFS=$'\t' read -r file name; do
-              case "$name" in screen-*|scan-*) cp "build/attachments/$file" "build/screenshots/${name%%_*}.png" ;; esac
+              case "$name" in screen-*) cp "build/attachments/$file" "build/screenshots/${name%%_*}.png" ;; esac
             done
           ls build/screenshots
 
       # Lets the screenshots be read from the log where the download isn't reachable.
       - name: Print the screenshots
+        if: ${{ !cancelled() }}
         run: |
           for file in build/screenshots/*.png; do
             echo "BEGIN-IMAGE $(basename "$file")"

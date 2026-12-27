@@ -76,8 +76,8 @@ final class ScanSession {
         let (sensor, scale, library, worker) = (sensor, scale, library, worker)
         Task {
             let result = await worker.finish(scale: scale, sensor: sensor, in: library.folder) { progress in
-                Task { @MainActor [weak self] in
-                    if let self, case .finishing = self.phase { self.phase = .finishing(progress) }
+                Task { @MainActor in
+                    if case .finishing = self.phase { self.phase = .finishing(progress) }
                 }
             }
             switch result {
