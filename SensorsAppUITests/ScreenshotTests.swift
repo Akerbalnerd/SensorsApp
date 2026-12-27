@@ -108,6 +108,42 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     }
 
+    /// The simulator has a made-up camera, so this covers everything but the sensors.
+    func testScanning() {
+        screenshotPrefix = "screen-scan"
+        let app = XCUIApplication()
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+
+        app.tabBars.buttons["3D Scan"].tap()
+        keepScreenshot(of: app)
+        app.buttons["New scan"].tap()
+        let start = app.buttons["Start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: start)
+        waitForExpectations(timeout: 20)
+        keepScreenshot(of: app)
+        start.tap()
+        Thread.sleep(forTimeInterval: 8)
+        keepScreenshot(of: app)
+        app.buttons["Finish"].tap()
+
+        // Toggles are switches to the test, even when they look like buttons.
+        let measure = element("Measure", in: app)
+        XCTAssertTrue(measure.waitForExistence(timeout: 120), "The scan did not finish")
+        Thread.sleep(forTimeInterval: 2)
+        keepScreenshot(of: app)
+        measure.tap()
+        for x in [0.42, 0.58] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.47)).tap()
+            Thread.sleep(forTimeInterval: 1) // Two quick taps would be a double tap.
+        }
+        XCTAssertTrue(app.buttons["Correct size"].waitForExistence(timeout: 5), "No length after tapping two points")
+        element("Color", in: app).tap()
+        keepScreenshot(of: app)
+    }
+
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
     }
