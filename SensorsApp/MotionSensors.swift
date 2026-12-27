@@ -99,6 +99,8 @@ final class MotionSensors {
         fused?.userAcceleration = Vector(
             x: 0.04 * sin(time * 2.1), y: 0.03 * sin(time * 3.7 + 1), z: 0.02 * sin(time * 6.3 + 2)
         )
+        // As if a piece of iron passes by now and then.
+        fused?.magneticField?.z = -36.1 - 45 * pow(max(0, sin(time * 0.8)), 4)
         #endif
     }
 

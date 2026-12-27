@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @State private var sensors = Sensors()
     @State private var customPage = CustomPage()
+    @State private var recorder = Recorder()
+    @State private var drive = DriveSession()
     @AppStorage(DisplayMode.storageKey) private var displayMode = DisplayMode.standard
     @Environment(\.scenePhase) private var scenePhase
 
@@ -16,15 +18,22 @@ struct ContentView: View {
                 .tabItem { Label("Motion", systemImage: "gyroscope") }
             ReadingsPage(title: "Phone", groups: [.barometer, .steps, .device])
                 .tabItem { Label("Phone", systemImage: "iphone") }
-            ScannerView()
-                .tabItem { Label("3D Scan", systemImage: "cube.transparent") }
+            ToolsPage()
+                .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver") }
         }
         .environment(sensors)
         .environment(customPage)
+        .environment(recorder)
+        .environment(drive)
         .environment(\.displayMode, displayMode)
         .tint(displayMode.tint)
         .onChange(of: displayMode, initial: true) { displayMode.applyInterfaceStyle() }
-        .task { await sensors.run() }
+        .task {
+            await sensors.run {
+                recorder.refresh(from: sensors)
+                drive.refresh(from: sensors)
+            }
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .background { sensors.device.stopMicrophone() }
         }

@@ -24,7 +24,7 @@ final class Sensors {
     }
 
     /// Starts the sensors and keeps the readings fresh until the task is cancelled.
-    func run() async {
+    func run(onRefresh: () -> Void) async {
         motion.start()
         location.start()
         device.start()
@@ -41,6 +41,7 @@ final class Sensors {
                 accelerationTrace.append(acceleration)
                 accelerationTrace.removeFirst(max(0, accelerationTrace.count - Self.traceLength))
             }
+            onRefresh()
             try? await Task.sleep(for: .milliseconds(100))
         }
     }

@@ -107,19 +107,33 @@ struct ReadingValue {
     struct Part {
         var label: String
         var text: String
+        /// The unrounded value, for recordings. Nil for text and missing readings.
+        var number: Double?
     }
 
     /// One part without a label, or one part per axis.
     var parts: [Part]
-    /// Set only when there are several parts. A single value carries its unit in the text.
+    /// A single value also has its unit in the text.
     var unit = ""
 
     init(_ text: String) {
         parts = [Part(label: "", text: text)]
     }
 
+    init(_ value: Double?, decimals: Int = 2, unit: String = "") {
+        parts = [Part(label: "", text: format(value, decimals: decimals, unit: unit), number: value)]
+        self.unit = unit
+    }
+
+    init(accuracy: Double?, unit: String) {
+        parts = [Part(label: "", text: formatAccuracy(accuracy, unit: unit), number: accuracy)]
+        self.unit = unit
+    }
+
+    init(count: Int?) { self.init(count.map(Double.init), decimals: 0) }
+
     init(_ values: [(String, Double?)], decimals: Int, unit: String) {
-        parts = values.map { Part(label: $0.0, text: format($0.1, decimals: decimals)) }
+        parts = values.map { Part(label: $0.0, text: format($0.1, decimals: decimals), number: $0.1) }
         self.unit = unit
     }
 
@@ -143,32 +157,32 @@ extension Reading {
         case .speed:
             let unit = sensors.speedUnit
             let speed = sensors.location.currentSpeed(at: sensors.now)
-            return ReadingValue(format(speed.map(unit.convert), decimals: 1, unit: unit.rawValue))
+            return ReadingValue(speed.map(unit.convert), decimals: 1, unit: unit.rawValue)
 
         case .latitude:
-            return ReadingValue(format(fix?.validCoordinate?.latitude, decimals: 6, unit: "°"))
+            return ReadingValue(fix?.validCoordinate?.latitude, decimals: 6, unit: "°")
         case .longitude:
-            return ReadingValue(format(fix?.validCoordinate?.longitude, decimals: 6, unit: "°"))
+            return ReadingValue(fix?.validCoordinate?.longitude, decimals: 6, unit: "°")
         case .positionAccuracy:
-            return ReadingValue(formatAccuracy(fix?.horizontalAccuracy.validReading, unit: "m"))
+            return ReadingValue(accuracy: fix?.horizontalAccuracy.validReading, unit: "m")
         case .altitude:
-            return ReadingValue(format(fix?.validAltitude, decimals: 1, unit: "m"))
+            return ReadingValue(fix?.validAltitude, decimals: 1, unit: "m")
         case .altitudeAccuracy:
-            return ReadingValue(formatAccuracy(fix?.validAltitude == nil ? nil : fix?.verticalAccuracy, unit: "m"))
+            return ReadingValue(accuracy: fix?.validAltitude == nil ? nil : fix?.verticalAccuracy, unit: "m")
         case .course:
-            return ReadingValue(format(fix?.course.validReading, decimals: 0, unit: "°"))
+            return ReadingValue(fix?.course.validReading, decimals: 0, unit: "°")
         case .floor:
-            return ReadingValue(fix?.floor.map { "\($0.level)" } ?? noReading)
+            return ReadingValue(count: fix?.floor?.level)
         case .fixAge:
             let age = fix.map { max(0, sensors.now.timeIntervalSince($0.timestamp)) }
-            return ReadingValue(format(age, decimals: 0, unit: "s ago"))
+            return ReadingValue(age, decimals: 0, unit: "s ago")
 
         case .trueHeading:
-            return ReadingValue(format(heading?.trueHeading.validReading, decimals: 0, unit: "°"))
+            return ReadingValue(heading?.trueHeading.validReading, decimals: 0, unit: "°")
         case .magneticHeading:
-            return ReadingValue(format(heading?.magneticHeading.validReading, decimals: 0, unit: "°"))
+            return ReadingValue(heading?.magneticHeading.validReading, decimals: 0, unit: "°")
         case .headingAccuracy:
-            return ReadingValue(formatAccuracy(heading?.headingAccuracy.validReading, unit: "°"))
+            return ReadingValue(accuracy: heading?.headingAccuracy.validReading, unit: "°")
 
         case .attitude:
             return ReadingValue(fused?.rollPitchYaw, decimals: 1, unit: "°", labels: ["Roll", "Pitch", "Yaw"])
@@ -186,7 +200,7 @@ extension Reading {
         case .magneticCalibration:
             return ReadingValue(fused?.magneticFieldAccuracy ?? noReading)
         case .fusedHeading:
-            return ReadingValue(format(fused?.heading, decimals: 0, unit: "°"))
+            return ReadingValue(fused?.heading, decimals: 0, unit: "°")
 
         case .accelerometer:
             return ReadingValue(raw.acceleration, unit: "g")
@@ -196,33 +210,33 @@ extension Reading {
             return ReadingValue(raw.magneticField, decimals: 1, unit: "µT")
 
         case .pressure:
-            return ReadingValue(format(barometer.pressure, decimals: 1, unit: "hPa"))
+            return ReadingValue(barometer.pressure, decimals: 1, unit: "hPa")
         case .relativeAltitude:
-            return ReadingValue(format(barometer.relativeAltitude, unit: "m"))
+            return ReadingValue(barometer.relativeAltitude, unit: "m")
         case .absoluteAltitude:
-            return ReadingValue(format(barometer.absoluteAltitude, decimals: 1, unit: "m"))
+            return ReadingValue(barometer.absoluteAltitude, decimals: 1, unit: "m")
         case .absoluteAltitudeAccuracy:
-            return ReadingValue(formatAccuracy(barometer.absoluteAltitudeAccuracy, unit: "m"))
+            return ReadingValue(accuracy: barometer.absoluteAltitudeAccuracy, unit: "m")
 
         case .activity:
             return ReadingValue(sensors.motion.activity?.name ?? noReading)
         case .activityConfidence:
             return ReadingValue(sensors.motion.activity?.confidence ?? noReading)
         case .steps:
-            return ReadingValue(steps.map { "\($0.count)" } ?? noReading)
+            return ReadingValue(count: steps?.count)
         case .distance:
-            return ReadingValue(format(steps?.distance, decimals: 0, unit: "m"))
+            return ReadingValue(steps?.distance, decimals: 0, unit: "m")
         case .floorsUp:
-            return ReadingValue(steps?.floorsUp.map { "\($0)" } ?? noReading)
+            return ReadingValue(count: steps?.floorsUp)
         case .floorsDown:
-            return ReadingValue(steps?.floorsDown.map { "\($0)" } ?? noReading)
+            return ReadingValue(count: steps?.floorsDown)
         case .pace:
-            return ReadingValue(format(steps?.pace, unit: "s/m"))
+            return ReadingValue(steps?.pace, unit: "s/m")
         case .cadence:
-            return ReadingValue(format(steps?.cadence, decimals: 1, unit: "steps/s"))
+            return ReadingValue(steps?.cadence, decimals: 1, unit: "steps/s")
 
         case .battery:
-            return ReadingValue(format(device.batteryLevel, decimals: 0, unit: "%"))
+            return ReadingValue(device.batteryLevel, decimals: 0, unit: "%")
         case .power:
             return ReadingValue(device.batteryState)
         case .thermalState:
@@ -230,13 +244,14 @@ extension Reading {
         case .orientation:
             return ReadingValue(device.orientation)
         case .brightness:
-            return ReadingValue(format(device.brightness, decimals: 0, unit: "%"))
+            return ReadingValue(device.brightness, decimals: 0, unit: "%")
         case .proximity:
             return ReadingValue(device.isProximityOn ? (device.isNear ? "Near" : "Clear") : "Off")
         case .timesCovered:
-            return ReadingValue(device.isProximityOn ? "\(device.timesCovered)" : noReading)
+            return ReadingValue(count: device.isProximityOn ? device.timesCovered : nil)
         case .soundLevel:
-            return ReadingValue(device.isMicrophoneOn ? format(device.soundLevel, decimals: 0, unit: "dBFS") : "Off")
+            return device.isMicrophoneOn
+                ? ReadingValue(device.soundLevel, decimals: 0, unit: "dBFS") : ReadingValue("Off")
         }
     }
 }
