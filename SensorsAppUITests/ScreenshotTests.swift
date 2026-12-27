@@ -16,7 +16,7 @@ final class ScreenshotTests: XCTestCase {
 
         let list = app.collectionViews.firstMatch
         XCTAssertTrue(list.exists)
-        for page in 1...5 {
+        for page in 1...6 {
             let screenshot = XCTAttachment(screenshot: app.screenshot())
             screenshot.name = "screen-\(page)"
             screenshot.lifetime = .keepAlways

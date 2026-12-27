@@ -22,6 +22,11 @@ struct FormattingTests {
         #expect(format(.nan) == noReading)
     }
 
+    @Test func onlyDegreesTouchTheNumber() {
+        #expect(format(317, decimals: 0, unit: "°") == "317°")
+        #expect(format(5, decimals: 0, unit: "m") == "5 m")
+    }
+
     @Test func roundedZeroHasNoMinusSign() {
         #expect(format(-0.001) == "0.00")
         #expect(format(-0.01) == "-0.01")

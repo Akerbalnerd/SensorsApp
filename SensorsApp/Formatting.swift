@@ -31,5 +31,6 @@ func format(_ value: Double?, decimals: Int = 2, unit: String = "") -> String {
     var number = String(format: "%.\(decimals)f", value)
     // Noise around zero would otherwise flicker between "0.00" and "-0.00".
     if number.hasPrefix("-"), Double(number) == 0 { number.removeFirst() }
-    return unit.isEmpty ? number : "\(number) \(unit)"
+    if unit.isEmpty { return number }
+    return unit == "°" ? number + unit : "\(number) \(unit)"
 }
