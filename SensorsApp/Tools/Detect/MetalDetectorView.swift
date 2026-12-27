@@ -23,8 +23,8 @@ final class MetalDetector {
     }
 
     var verdict: String {
-        switch change {
-        case nil: "Hold still for a second"
+        guard let change else { return "Hold still for a second" }
+        return switch change {
         case ..<4: "Nothing nearby"
         case ..<15: "Something faint"
         case ..<50: "Metal nearby"
