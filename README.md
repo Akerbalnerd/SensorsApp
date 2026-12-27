@@ -27,7 +27,9 @@ cameras, LiDAR, Face ID, NFC and ultra-wideband because they don't produce simpl
 
 ## Put it on your iPhone with a Mac
 
-1. Open `SensorsApp.xcodeproj` in Xcode 27.
+1. Open `SensorsApp.xcodeproj` in Xcode 27 or later. Use an Xcode that is at least as new as the iPhone's iOS
+   version, so an iPhone on the iOS 27.3 beta needs Xcode 27.3, which runs on macOS 26.6 or later. An older
+   Xcode may refuse to install on a newer iOS.
 2. Select the SensorsApp target, open **Signing & Capabilities**, and choose your Apple account under **Team**.
    If Xcode says the bundle identifier is taken, change it to something unique.
 3. Connect the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, and press **Run**.
