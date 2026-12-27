@@ -27,6 +27,12 @@ struct FormattingTests {
         #expect(format(5, decimals: 0, unit: "m") == "5 m")
     }
 
+    @Test func compassPointsWrapAroundNorth() {
+        #expect(compassPoint(0) == "N")
+        #expect(compassPoint(317) == "NW")
+        #expect(compassPoint(359) == "N")
+    }
+
     @Test func roundedZeroHasNoMinusSign() {
         #expect(format(-0.001) == "0.00")
         #expect(format(-0.01) == "-0.01")

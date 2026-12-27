@@ -3,17 +3,22 @@ import SwiftUI
 /// Tiles the user chooses and arranges. While editing, a tray below lists the readings to drag in.
 struct CustomPageView: View {
     @Environment(CustomPage.self) private var page
-    @Environment(\.isTricorder) private var isTricorder
+    @Environment(\.displayMode) private var displayMode
     @State private var isEditing = false
+    @State private var library = TricorderLibrary.readings
     @State private var isTargeted = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if isTricorder {
-                    TricorderHeader(title: "My page").padding(.horizontal, 12)
+                if displayMode == .lcars {
+                    LCARSHeader(title: "My page").padding(.horizontal, 12)
                 }
-                tiles
+                if displayMode == .tricorder {
+                    device
+                } else {
+                    tiles
+                }
                 if isEditing {
                     Divider()
                     ReadingTray()
@@ -21,8 +26,8 @@ struct CustomPageView: View {
                         .transition(.move(edge: .bottom))
                 }
             }
-            .background(isTricorder ? .black : Color(.systemGroupedBackground))
-            .navigationTitle(isTricorder ? "" : "My page")
+            .background(displayMode == .tricorder ? .black : displayMode.pageBackground)
+            .navigationTitle(displayMode == .lcars ? "" : "My page")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SettingsButton() }
@@ -35,11 +40,29 @@ struct CustomPageView: View {
         }
     }
 
+    private var device: some View {
+        TricorderCasing {
+            // Editing needs the tiles, whichever screen was showing.
+            if library == .plot, !isEditing {
+                TricorderPlotScreen()
+            } else {
+                tiles
+            }
+        } controls: {
+            if !isEditing {
+                TricorderKeys(title: "LIBRARY", keys: TricorderLibrary.keys, selection: $library)
+            }
+        }
+    }
+
     private var tiles: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 SimulatorNote()
-                if isTricorder, !isEditing { TricorderTrace() }
+                if !isEditing {
+                    if displayMode == .lcars { AccelerationPlot(colors: LCARSStyle.rowColors) }
+                    if displayMode == .trail { TrailHero(kind: .speed, height: 230) }
+                }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(page.readings) { ReadingTile(reading: $0, isEditing: isEditing) }
                 }
@@ -75,7 +98,7 @@ private struct ReadingTile: View {
     let isEditing: Bool
     @Environment(CustomPage.self) private var page
     @Environment(Sensors.self) private var sensors
-    @Environment(\.isTricorder) private var isTricorder
+    @Environment(\.displayMode) private var displayMode
     @State private var isTargeted = false
 
     var body: some View {
@@ -90,7 +113,7 @@ private struct ReadingTile: View {
             }
         }
         .padding(14)
-        .padding(.leading, isTricorder ? 6 : 0)
+        .padding(.leading, displayMode == .lcars ? 6 : 0)
         .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity, alignment: .leading)
         .background { background }
         .overlay {
@@ -122,10 +145,12 @@ private struct ReadingTile: View {
     }
 
     @ViewBuilder private var title: some View {
-        if isTricorder {
+        if displayMode.usesCondensedCapitals {
             Text(reading.title.uppercased())
-                .tricorderFont(.subheadline, weight: .bold)
-                .foregroundStyle(TricorderStyle.color(for: reading.group))
+                .condensedFont(.subheadline, weight: .bold)
+                .foregroundStyle(
+                    displayMode == .lcars ? LCARSStyle.color(for: reading.group) : TricorderStyle.amber
+                )
         } else {
             Text(reading.title)
                 .font(.subheadline)
@@ -134,29 +159,35 @@ private struct ReadingTile: View {
     }
 
     @ViewBuilder private var background: some View {
-        if isTricorder {
+        let shape = RoundedRectangle(cornerRadius: 18)
+        switch displayMode {
+        case .standard:
+            shape.fill(Color(.secondarySystemGroupedBackground))
+        case .lcars:
             // A colored edge on the left, like the blocks of the frame.
             HStack(spacing: 0) {
-                TricorderStyle.color(for: reading.group).frame(width: 8)
+                LCARSStyle.color(for: reading.group).frame(width: 8)
                 Color(white: 0.09)
             }
-            .clipShape(.rect(cornerRadius: 18))
-        } else {
-            RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemGroupedBackground))
+            .clipShape(shape)
+        case .tricorder:
+            shape.strokeBorder(TricorderStyle.glow.opacity(0.35), lineWidth: 1.5)
+        case .trail:
+            shape.fill(TrailStyle.card)
         }
     }
 }
 
 private struct ReadingTileValue: View {
     let value: ReadingValue
-    @Environment(\.isTricorder) private var isTricorder
+    @Environment(\.displayMode) private var displayMode
 
     var body: some View {
         if value.parts.count == 1 {
             Text(value.parts[0].text)
-                .font(.system(.title, design: isTricorder ? .default : .rounded, weight: .semibold))
-                .fontWidth(isTricorder ? .condensed : .standard)
-                .foregroundStyle(isTricorder ? TricorderStyle.peach : .primary)
+                .font(.system(.title, design: displayMode == .standard ? .rounded : .default, weight: .semibold))
+                .fontWidth(displayMode.usesCondensedCapitals ? .condensed : .standard)
+                .foregroundStyle(displayMode.valueColor)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
@@ -170,8 +201,8 @@ private struct ReadingTileValue: View {
                         Spacer()
                         Text(value.unit.isEmpty ? part.text : "\(part.text) \(value.unit)")
                             .monospacedDigit()
-                            .fontWidth(isTricorder ? .condensed : .standard)
-                            .foregroundStyle(isTricorder ? TricorderStyle.peach : .primary)
+                            .fontWidth(displayMode.usesCondensedCapitals ? .condensed : .standard)
+                            .foregroundStyle(displayMode.valueColor)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }

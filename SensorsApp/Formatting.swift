@@ -38,3 +38,9 @@ func format(_ value: Double?, decimals: Int = 2, unit: String = "") -> String {
 func formatAccuracy(_ value: Double?, unit: String) -> String {
     value == nil ? noReading : "± " + format(value, decimals: 0, unit: unit)
 }
+
+/// The nearest of the eight compass points, such as "NW" for 317°.
+func compassPoint(_ degrees: Double) -> String {
+    let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    return points[Int((degrees / 45).rounded()) % points.count]
+}

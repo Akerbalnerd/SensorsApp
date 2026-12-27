@@ -3,7 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var sensors = Sensors()
     @State private var customPage = CustomPage()
-    @AppStorage("tricorderStyle") private var tricorderStyle = false
+    @AppStorage(DisplayMode.storageKey) private var displayMode = DisplayMode.standard
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -19,9 +19,9 @@ struct ContentView: View {
         }
         .environment(sensors)
         .environment(customPage)
-        .environment(\.isTricorder, tricorderStyle)
-        .tint(tricorderStyle ? TricorderStyle.orange : nil)
-        .preferredColorScheme(tricorderStyle ? .dark : nil)
+        .environment(\.displayMode, displayMode)
+        .tint(displayMode.tint)
+        .preferredColorScheme(displayMode.colorScheme)
         .task { await sensors.run() }
         .onChange(of: scenePhase) {
             if scenePhase == .background { sensors.device.stopMicrophone() }

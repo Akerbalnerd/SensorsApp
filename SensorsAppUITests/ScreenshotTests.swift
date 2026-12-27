@@ -50,41 +50,66 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.switches.element(boundBy: 0).exists, "Did not reach the end of the Phone page")
     }
 
-    func testTricorderMode() {
-        screenshotPrefix = "screen-tricorder"
+    func testDisplayModes() {
         let app = XCUIApplication()
         app.launchArguments = ["-customPage", "(speed, trueHeading, pressure, userAcceleration, activity, steps)"]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-
-        setTricorderMode(on: true, in: app)
-        let header = app.staticTexts["MY PAGE"]
-        XCTAssertTrue(header.waitForExistence(timeout: 5), "The tricorder look did not turn on")
         Thread.sleep(forTimeInterval: 10) // Fill the acceleration plot.
+
+        chooseMode("lcars", in: app)
+        XCTAssertTrue(app.staticTexts["MY PAGE"].waitForExistence(timeout: 5), "LCARS did not turn on")
+        keepScreenshotsOfPages(of: app, as: "screen-lcars")
+
+        app.tabBars.buttons["My page"].tap()
+        chooseMode("tricorder", in: app)
+        let plotKey = app.buttons["Show acceleration plot"]
+        XCTAssertTrue(plotKey.waitForExistence(timeout: 5), "The tricorder did not turn on")
+        keepScreenshotsOfPages(of: app, as: "screen-tricorder")
+        app.buttons["Show Steps and activity"].tap()
+        XCTAssertTrue(app.staticTexts["STEPS AND ACTIVITY"].waitForExistence(timeout: 5))
         keepScreenshot(of: app)
-        for tab in ["Location", "Motion", "Phone"] {
+        plotKey.tap()
+        keepScreenshot(of: app)
+
+        // The tiles sit inside the tricorder's screen, so check that dropping still works there.
+        app.tabBars.buttons["My page"].tap()
+        app.buttons["Edit"].tap()
+        let tray = element("tray-latitude", in: app)
+        XCTAssertTrue(tray.waitForExistence(timeout: 5))
+        drag(tray, to: element("tile-speed", in: app))
+        XCTAssertTrue(element("tile-latitude", in: app).waitForExistence(timeout: 5), "The drop did not work")
+        keepScreenshot(of: app)
+        app.buttons["Done"].firstMatch.tap()
+
+        chooseMode("trail", in: app)
+        XCTAssertTrue(plotKey.waitForNonExistence(timeout: 5), "The tricorder did not turn off")
+        keepScreenshotsOfPages(of: app, as: "screen-trail")
+        XCUIDevice.shared.appearance = .dark
+        app.tabBars.buttons["Location"].tap()
+        keepScreenshot(of: app)
+        XCUIDevice.shared.appearance = .light
+
+        chooseMode("standard", in: app)
+    }
+
+    private func keepScreenshotsOfPages(of app: XCUIApplication, as prefix: String) {
+        screenshotPrefix = prefix
+        screenshotCount = 0
+        for tab in ["My page", "Location", "Motion", "Phone"] {
             app.tabBars.buttons[tab].tap()
             keepScreenshot(of: app)
         }
-        app.buttons["Go to Device"].tap()
-        keepScreenshot(of: app)
-
-        app.tabBars.buttons["My page"].tap()
-        setTricorderMode(on: false, in: app)
-        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "The tricorder look did not turn off")
     }
 
-    private func setTricorderMode(on: Bool, in app: XCUIApplication) {
+    private func chooseMode(_ mode: String, in app: XCUIApplication) {
         app.buttons["Settings"].firstMatch.tap()
-        let toggle = app.switches["Tricorder mode"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        if toggle.value as? String != (on ? "1" : "0") {
-            // The control sits at the right end of the row.
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        }
-        XCTAssertEqual(toggle.value as? String, on ? "1" : "0")
+        let row = element("mode-\(mode)", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

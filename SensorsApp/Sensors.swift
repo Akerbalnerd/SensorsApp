@@ -12,6 +12,8 @@ final class Sensors {
     /// The latest acceleration without gravity, oldest first.
     private(set) var accelerationTrace: [Vector] = []
     static let traceLength = 100
+    /// Meters covered at GPS speed since the app opened.
+    private(set) var distanceTravelled = 0.0
 
     var speedUnit: SpeedUnit {
         didSet { UserDefaults.standard.set(speedUnit.rawValue, forKey: "speedUnit") }
@@ -27,7 +29,12 @@ final class Sensors {
         location.start()
         device.start()
         while !Task.isCancelled {
+            let previous = now
             now = .now
+            if let speed = location.currentSpeed(at: now) {
+                // A long gap means the app was in the background.
+                distanceTravelled += speed * min(max(0, now.timeIntervalSince(previous)), 1)
+            }
             motion.refresh()
             device.refresh()
             if let acceleration = motion.fused?.userAcceleration {

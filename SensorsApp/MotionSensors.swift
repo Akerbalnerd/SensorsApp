@@ -55,6 +55,12 @@ final class MotionSensors {
     private(set) var activity: Activity?
     private(set) var isDenied = false
 
+    /// How far the phone leans to its right in degrees, or nil when it lies too flat to tell.
+    var sideTilt: Double? {
+        guard let gravity = fused?.gravity, hypot(gravity.x, gravity.y) > 0.2 else { return nil }
+        return atan2(gravity.x, -gravity.y) * 180 / .pi
+    }
+
     private let motion = CMMotionManager()
     private let altimeter = CMAltimeter()
     private let pedometer = CMPedometer()
