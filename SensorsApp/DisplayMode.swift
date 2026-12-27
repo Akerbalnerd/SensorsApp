@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How the readings look. The measurements are the same in every mode.
 enum DisplayMode: String, CaseIterable, Identifiable {
-    case standard, lcars, tricorder, trail
+    case standard, lcars, tricorder, trail, terminal
 
     static let storageKey = "displayMode"
 
@@ -14,6 +14,7 @@ enum DisplayMode: String, CaseIterable, Identifiable {
         case .lcars: "LCARS"
         case .tricorder: "Tricorder"
         case .trail: "Rivian style"
+        case .terminal: "Terminal"
         }
     }
 
@@ -23,10 +24,14 @@ enum DisplayMode: String, CaseIterable, Identifiable {
         case .lcars: "Star Trek computer panels"
         case .tricorder: "The handheld scanner from The Next Generation"
         case .trail: "An illustrated dashboard that moves as you do"
+        case .terminal: "Every reading on one page, as plain text"
         }
     }
 
     var usesCondensedCapitals: Bool { self == .lcars || self == .tricorder }
+
+    /// Dark whatever the system uses.
+    var isAlwaysDark: Bool { usesCondensedCapitals || self == .terminal }
 
     /// Sets the dark looks to dark and lets the others follow the system.
     /// Set on the window, so that an open sheet changes too.
@@ -34,7 +39,7 @@ enum DisplayMode: String, CaseIterable, Identifiable {
     func applyInterfaceStyle() {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows {
-                window.overrideUserInterfaceStyle = usesCondensedCapitals ? .dark : .unspecified
+                window.overrideUserInterfaceStyle = isAlwaysDark ? .dark : .unspecified
             }
         }
     }
@@ -45,13 +50,14 @@ enum DisplayMode: String, CaseIterable, Identifiable {
         case .lcars: LCARSStyle.orange
         case .tricorder: TricorderStyle.amber
         case .trail: TrailStyle.accent
+        case .terminal: TerminalStyle.green
         }
     }
 
     var pageBackground: Color {
         switch self {
         case .standard: Color(.systemGroupedBackground)
-        case .lcars: .black
+        case .lcars, .terminal: .black
         case .tricorder: TricorderStyle.casing
         case .trail: TrailStyle.background
         }
@@ -61,6 +67,7 @@ enum DisplayMode: String, CaseIterable, Identifiable {
         switch self {
         case .lcars: LCARSStyle.peach
         case .tricorder: TricorderStyle.glow
+        case .terminal: TerminalStyle.green
         case .standard, .trail: .primary
         }
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The 3D Scan tab: choose a sensor, start a scan, and open earlier ones.
+/// The 3D Scan tool: choose a sensor, start a scan, and open earlier ones.
 struct ScannerView: View {
     @State private var library = ScanLibrary()
     @State private var openScan: SavedScan?
@@ -15,22 +15,20 @@ struct ScannerView: View {
     @AppStorage(ScanSensor.back.scaleKey) private var backScale = 1.0
 
     var body: some View {
-        NavigationStack {
-            List {
-                if ScanSensor.allCases.contains(where: \.isAvailable) {
-                    newScanSection
-                } else {
-                    ContentUnavailableView(
-                        "No depth sensor", systemImage: "cube.transparent",
-                        description: Text("3D scanning needs an iPhone with Face ID or LiDAR."))
-                }
-                if !library.scans.isEmpty { savedSection }
+        List {
+            if ScanSensor.allCases.contains(where: \.isAvailable) {
+                newScanSection
+            } else {
+                ContentUnavailableView(
+                    "No depth sensor", systemImage: "cube.transparent",
+                    description: Text("3D scanning needs an iPhone with Face ID or LiDAR."))
             }
-            .navigationTitle("3D Scan")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(item: $openScan) { scan in
-                ScanResultView(scan: scan, library: library)
-            }
+            if !library.scans.isEmpty { savedSection }
+        }
+        .navigationTitle("3D Scan")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $openScan) { scan in
+            ScanResultView(scan: scan, library: library)
         }
         .fullScreenCover(isPresented: $isScanning) {
             ScanCaptureView(session: ScanSession(
@@ -146,5 +144,5 @@ extension ScanSensor {
 }
 
 #Preview {
-    ScannerView()
+    NavigationStack { ScannerView() }
 }

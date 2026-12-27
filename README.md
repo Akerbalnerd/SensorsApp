@@ -8,7 +8,7 @@ An iPhone app that shows live readings from the phone's sensors. It needs iOS 17
 - **Location** has GPS speed, GPS position and the compass.
 - **Motion** has the combined and raw motion sensors.
 - **Phone** has the barometer, steps and activity, and device readings.
-- **3D Scan** makes 3D models with the front TrueDepth camera or the back LiDAR.
+- **Tools** has everything that needs its own screen, including the 3D scanner. They are described below.
 
 The gear button opens Settings, where you choose a display mode:
 
@@ -18,6 +18,9 @@ The gear button opens Settings, where you choose a display mode:
   the lights show which sensors are delivering readings.
 - **Rivian style** is an illustrated dashboard inspired by Rivian's vehicles. The scenery moves at your GPS speed,
   and it switches between day and night with the phone's light and dark mode.
+- **Terminal** lists every reading as a line of text on one page, which replaces the first four tabs. The button at the top
+  right turns the microphone level and the proximity sensor on, and sets the speed unit. All motion and location sensors
+  run in this mode, so it uses more battery than a page with a few readings.
 
 | Section | What it shows |
 | --- | --- |
@@ -30,10 +33,40 @@ The gear button opens Settings, where you choose a display mode:
 | Steps and activity | Activity type, steps, distance, floors, pace, cadence |
 | Device | Battery, temperature state, orientation, brightness, proximity, microphone level |
 
-A dash means the phone has no valid reading for that value. Readings are never saved, and nothing is sent anywhere.
+A dash means the phone has no valid reading for that value. Readings are only saved when you record them. Nothing is sent
+anywhere, except that **Distance to iPhone** exchanges a random identifier with the other iPhone.
 
-iOS does not let apps read the ambient light sensor or the actual temperature. The app leaves out
-Face ID, NFC and ultra-wideband because they don't produce simple readings.
+iOS does not let apps read the ambient light sensor, the air temperature or a list of Wi-Fi networks.
+
+## Tools
+
+| Tool | What it does | Good to know |
+| --- | --- | --- |
+| Recording | Saves any readings up to 10 times a second, shows graphs and shares a CSV file | Pauses while the app is in the background |
+| Drive | 0–50 and 0–100 km/h or 0–60 mph time, top speed, g-force | GPS gives about one speed a second, so times are off by a few tenths |
+| Rangefinder | Distance to what you aim at, in four ways | See below |
+| Distance to iPhone | Distance to another iPhone, using ultra-wideband | Both need this app open on that page, and an iPhone 11 or later, but not an SE or 16e |
+| 3D Scan | 3D models of objects and rooms | See below |
+| Metal detector | Change in the magnetic field, with ticks | Only iron, steel and magnets, within centimeters |
+| Sound spectrum | Live frequencies and the strongest tone | |
+| Light meter | Brightness in lux from the camera's exposure | An estimate, with a correction to match a real meter |
+| Heart rate | Pulse from a fingertip on the camera and flash | For fun, not a medical device |
+| Bluetooth scanner | Nearby devices and their signal strength | Many devices hide their name |
+
+None of them needs a paid Apple developer account.
+
+### Rangefinder
+
+- **LiDAR** is the most accurate, up to about 5 m.
+- **Two lenses** compares the main and telephoto cameras. The phone supplies the exact distance between its lenses.
+  They are so close together that the error grows with the square of the distance. Assuming lenses 2 cm apart, expect
+  about 0.2 m at 5 m, 0.8 m at 10 m and 3 m at 20 m after **Match the lenses**, and about three times that before. The
+  app shows the likely range with every reading.
+- **Size** works at any distance if you know how tall the target is.
+- **Tilt** uses the phone's height and angle, for a point on level ground.
+
+The error ranges are estimates that haven't been checked on a real phone. The matching itself is tested on computed
+pictures, where it finds the shift to within a twentieth of a pixel.
 
 ## 3D scanning
 
@@ -74,7 +107,14 @@ iPhones refuse unsigned apps, so a sideloading tool has to sign it with your App
 
 ## Simulator
 
-The simulator has no motion hardware, so the app shows fixed sample values there and says so.
+The simulator has no motion hardware, so the app shows sample values there and says so. The tools do the same.
 It has no depth sensors either, so **3D Scan** scans a computed head.
 
-The Debug build is optimized, because scanning is too slow without it.
+**Run** uses the Release build, which is smaller and faster. The Debug build is optimized too, because scanning is too
+slow without it.
+
+## Power use
+
+GPS, the compass and the motion sensors only run while a page or a recording needs them. Each page says what it needs with
+`needsSensors`. Views redraw only when a value they read changes, so prefer `sensors.speed` and `sensors.second` to
+`sensors.now`, which changes ten times a second. The **Build** workflow prints the processor and memory use of My page.

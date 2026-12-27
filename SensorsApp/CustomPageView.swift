@@ -4,7 +4,7 @@ import SwiftUI
 struct CustomPageView: View {
     @Environment(CustomPage.self) private var page
     @Environment(\.displayMode) private var displayMode
-    @State private var isShowingSettings = false
+    @Binding var isShowingSettings: Bool
     @State private var isEditing = false
     @State private var library = TricorderLibrary.readings
     @State private var isTargeted = false
@@ -41,7 +41,7 @@ struct CustomPageView: View {
                 }
             }
         }
-        .sheet(isPresented: $isShowingSettings) { SettingsView() }
+        .needsSensors(SensorNeeds(page.readings).union(displayMode.needs))
     }
 
     private var device: some View {
@@ -165,7 +165,7 @@ private struct ReadingTile: View {
     @ViewBuilder private var background: some View {
         let shape = RoundedRectangle(cornerRadius: 18)
         switch displayMode {
-        case .standard:
+        case .standard, .terminal:
             shape.fill(Color(.secondarySystemGroupedBackground))
         case .lcars:
             // A colored edge on the left, like the blocks of the frame.

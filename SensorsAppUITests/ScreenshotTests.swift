@@ -87,7 +87,29 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(plotKey.waitForNonExistence(timeout: 5), "The tricorder did not turn off")
         keepScreenshotsOfPages(of: app, as: "screen-trail")
 
+        // Chosen from a page that this mode doesn't have.
+        chooseMode("terminal", in: app)
+        screenshotPrefix = "screen-terminal"
+        screenshotCount = 0
+        let line = element("line-speed", in: app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "The terminal did not turn on")
+        XCTAssertTrue(element("line-soundLevel", in: app).isHittable, "Not everything fits on the page")
+        XCTAssertFalse(app.tabBars.buttons["Location"].exists)
+        keepScreenshot(of: app)
+        app.buttons["Options"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Proximity sensor"].firstMatch.waitForExistence(timeout: 5), "No options")
+        keepScreenshot(of: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.tabBars.buttons["Tools"].tap()
+        openTool("scan", in: app)
+        goBack(app)
+        openTool("metalDetector", in: app)
+        keepScreenshot(of: app)
+        app.tabBars.buttons["Terminal"].tap()
+
         chooseMode("standard", in: app)
+        XCTAssertTrue(app.tabBars.buttons["Location"].waitForExistence(timeout: 5), "The other pages did not return")
     }
 
     private func keepScreenshotsOfPages(of app: XCUIApplication, as prefix: String) {
@@ -108,6 +130,98 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     }
 
+    /// Opens every tool. The simulator has none of their hardware, so they show made-up values.
+    func testTools() {
+        screenshotPrefix = "screen-tools"
+        let app = XCUIApplication()
+        app.launchArguments = ["-recordedReadings", "(speed, userAcceleration, pressure)"]
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+
+        app.tabBars.buttons["Tools"].tap()
+        keepScreenshot(of: app)
+
+        // Record in the background of the other tools, then look at the graphs.
+        openTool("recording", in: app)
+        app.buttons["Record"].tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5), "Recording did not start")
+        Thread.sleep(forTimeInterval: 2)
+        keepScreenshot(of: app)
+        goBack(app)
+
+        for (tool, value) in [
+            ("drive", "s"), ("metalDetector", "µT"), ("spectrum", "Hz"), ("light", "lux"), ("pulse", "bpm"),
+            ("distanceFinder", "3.27 m"),
+        ] {
+            openTool(tool, in: app)
+            let reading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
+            XCTAssertTrue(reading.waitForExistence(timeout: 10), "No value in \(tool)")
+            Thread.sleep(forTimeInterval: 3)
+            keepScreenshot(of: app)
+            goBack(app)
+        }
+
+        openTool("bluetooth", in: app)
+        XCTAssertTrue(element("Headphones", in: app).exists
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Headphones'")).firstMatch
+                .waitForExistence(timeout: 5))
+        keepScreenshot(of: app)
+        goBack(app)
+
+        openTool("rangefinder", in: app)
+        for (method, setting) in [
+            ("LiDAR", "The most accurate"), ("Two lenses", "Distance between lenses"),
+            ("Size", "Height of the target"), ("Tilt", "Height of the iPhone"),
+        ] {
+            app.buttons[method].firstMatch.tap()
+            let distance = app.staticTexts.matching(NSPredicate(format: "label MATCHES '.*[0-9] c?m.*Likely.*'")).firstMatch
+            XCTAssertTrue(distance.waitForExistence(timeout: 5), "No distance with \(method)")
+            let text = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", setting)).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 5), "\(method) was not chosen")
+            keepScreenshot(of: app)
+        }
+        goBack(app)
+
+        openTool("recording", in: app)
+        app.buttons["Stop"].tap()
+        let saved = element("saved-recording", in: app)
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "The recording was not saved")
+        keepScreenshot(of: app)
+        saved.tap()
+        XCTAssertTrue(app.staticTexts["GPS speed (km/h)"].waitForExistence(timeout: 10), "No graph")
+        keepScreenshot(of: app)
+        goBack(app)
+        goBack(app)
+
+        // The tools take on the display mode too.
+        app.tabBars.buttons["My page"].tap()
+        chooseMode("trail", in: app)
+        app.tabBars.buttons["Tools"].tap()
+        openTool("drive", in: app)
+        keepScreenshot(of: app)
+        app.tabBars.buttons["My page"].tap()
+        chooseMode("tricorder", in: app)
+        app.tabBars.buttons["Tools"].tap()
+        goBack(app)
+        openTool("metalDetector", in: app)
+        keepScreenshot(of: app)
+        app.tabBars.buttons["My page"].tap()
+        chooseMode("standard", in: app)
+    }
+
+    private func openTool(_ tool: String, in app: XCUIApplication) {
+        let row = element("tool-\(tool)", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(tool) is missing")
+        if !row.isHittable { scroll(app) }
+        row.tap()
+    }
+
+    private func goBack(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        Thread.sleep(forTimeInterval: 0.7)
+    }
+
     /// The simulator has a made-up camera, so this covers everything but the sensors.
     func testScanning() {
         screenshotPrefix = "screen-scan"
@@ -116,7 +230,8 @@ final class ScreenshotTests: XCTestCase {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
 
-        app.tabBars.buttons["3D Scan"].tap()
+        app.tabBars.buttons["Tools"].tap()
+        openTool("scan", in: app)
         keepScreenshot(of: app)
         app.buttons["New scan"].tap()
         let start = app.buttons["Start"]

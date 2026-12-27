@@ -70,7 +70,6 @@ final class MotionSensors {
         #if targetEnvironment(simulator)
         showSimulatedReadings()
         #else
-        startMotion()
         startAltimeter()
         startPedometer()
         startActivity()
@@ -78,46 +77,67 @@ final class MotionSensors {
     }
 
     /// Copies the newest motion samples for display. Called on every screen refresh.
-    func refresh() {
+    func refresh(_ active: SensorNeeds) {
         #if !targetEnvironment(simulator)
-        raw.acceleration = motion.accelerometerData.map {
-            Vector(x: $0.acceleration.x, y: $0.acceleration.y, z: $0.acceleration.z)
+        if active.contains(.rawMotion) {
+            raw = RawMotion(
+                acceleration: motion.accelerometerData.map {
+                    Vector(x: $0.acceleration.x, y: $0.acceleration.y, z: $0.acceleration.z)
+                },
+                rotationRate: motion.gyroData.map {
+                    Vector(x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z)
+                },
+                magneticField: motion.magnetometerData.map {
+                    Vector(x: $0.magneticField.x, y: $0.magneticField.y, z: $0.magneticField.z)
+                })
         }
-        raw.rotationRate = motion.gyroData.map {
-            Vector(x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z)
-        }
-        raw.magneticField = motion.magnetometerData.map {
-            Vector(x: $0.magneticField.x, y: $0.magneticField.y, z: $0.magneticField.z)
-        }
-        fused = motion.deviceMotion.map(FusedMotion.init)
+        if active.contains(.fusedMotion) { fused = motion.deviceMotion.map(FusedMotion.init) }
 
         let status = CMMotionActivityManager.authorizationStatus()
-        isDenied = status == .denied || status == .restricted
+        let isDenied = status == .denied || status == .restricted
+        if isDenied != self.isDenied { self.isDenied = isDenied }
         #else
+        guard active.contains(.fusedMotion), var fused else { return }
+        defer { self.fused = fused }
         // Some movement, so the acceleration plot has something to draw.
         let time = Date.now.timeIntervalSinceReferenceDate
-        fused?.userAcceleration = Vector(
+        fused.userAcceleration = Vector(
             x: 0.04 * sin(time * 2.1), y: 0.03 * sin(time * 3.7 + 1), z: 0.02 * sin(time * 6.3 + 2)
         )
+        // As if a piece of iron passes by now and then.
+        fused.magneticField?.z = -36.1 - 45 * pow(max(0, sin(time * 0.8)), 4)
         #endif
     }
 
-    private func startMotion() {
-        let interval = 1.0 / 50
-        motion.accelerometerUpdateInterval = interval
-        motion.gyroUpdateInterval = interval
-        motion.magnetometerUpdateInterval = interval
-        motion.deviceMotionUpdateInterval = interval
-
-        if motion.isAccelerometerAvailable { motion.startAccelerometerUpdates() }
-        if motion.isGyroAvailable { motion.startGyroUpdates() }
-        if motion.isMagnetometerAvailable { motion.startMagnetometerUpdates() }
-        if motion.isDeviceMotionAvailable {
+    /// Switches the motion sensors on or off.
+    func setActive(fused wantsFused: Bool, raw wantsRaw: Bool) {
+        #if !targetEnvironment(simulator)
+        // Twice as often as the screen refreshes.
+        let interval = 1.0 / 20
+        if !wantsRaw {
+            motion.stopAccelerometerUpdates()
+            motion.stopGyroUpdates()
+            motion.stopMagnetometerUpdates()
+            raw = RawMotion()
+        } else {
+            motion.accelerometerUpdateInterval = interval
+            motion.gyroUpdateInterval = interval
+            motion.magnetometerUpdateInterval = interval
+            if motion.isAccelerometerAvailable, !motion.isAccelerometerActive { motion.startAccelerometerUpdates() }
+            if motion.isGyroAvailable, !motion.isGyroActive { motion.startGyroUpdates() }
+            if motion.isMagnetometerAvailable, !motion.isMagnetometerActive { motion.startMagnetometerUpdates() }
+        }
+        if !wantsFused {
+            motion.stopDeviceMotionUpdates()
+            fused = nil
+        } else if motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive {
+            motion.deviceMotionUpdateInterval = interval
             // A north-referenced frame is what makes heading and the calibrated magnetic field available.
             let north = CMAttitudeReferenceFrame.xMagneticNorthZVertical
             let hasNorth = CMMotionManager.availableAttitudeReferenceFrames().contains(north)
             motion.startDeviceMotionUpdates(using: hasNorth ? north : .xArbitraryZVertical)
         }
+        #endif
     }
 
     private func startAltimeter() {

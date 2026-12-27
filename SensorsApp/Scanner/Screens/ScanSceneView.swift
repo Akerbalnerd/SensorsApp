@@ -45,6 +45,7 @@ struct LiveScanView: UIViewRepresentable {
         view.pointOfView = context.coordinator.camera
         view.backgroundColor = .black
         view.isUserInteractionEnabled = false
+        view.preferredFramesPerSecond = 30 // The camera delivers no more than that.
         return view
     }
 

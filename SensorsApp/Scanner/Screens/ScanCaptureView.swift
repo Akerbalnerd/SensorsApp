@@ -37,11 +37,7 @@ struct ScanCaptureView: View {
         }
         .environment(\.colorScheme, .dark)
         .task { await session.start() }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            session.cancel()
-        }
+        .onDisappear { session.cancel() }
         .onChange(of: session.phase) {
             if case .finished(let scan) = session.phase { onClose(scan) }
         }

@@ -10,15 +10,36 @@ final class LocationSensor: NSObject {
     private(set) var isApproximate = false
 
     private let manager = CLLocationManager()
+    @ObservationIgnored private var isAllowed = false
+    @ObservationIgnored private var wantsPosition = false
+    @ObservationIgnored private var wantsHeading = false
 
-    func start() {
+    private func start() {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .otherNavigation
         manager.pausesLocationUpdatesAutomatically = false
-        manager.headingFilter = kCLHeadingFilterNone
+        manager.headingFilter = 1 // Shown in whole degrees.
         manager.requestWhenInUseAuthorization()
+    }
+
+    /// Switches GPS and the compass on or off. Asks for permission the first time.
+    func setActive(position: Bool, heading: Bool) {
+        (wantsPosition, wantsHeading) = (position, heading)
+        if manager.delegate == nil {
+            // The answer comes back through the delegate, which then switches them on.
+            if position || heading { start() }
+        } else {
+            updatePower()
+        }
+    }
+
+    private func updatePower() {
+        guard isAllowed else { return }
+        if wantsPosition { manager.startUpdatingLocation() } else { manager.stopUpdatingLocation() }
+        guard CLLocationManager.headingAvailable() else { return }
+        if wantsHeading { manager.startUpdatingHeading() } else { manager.stopUpdatingHeading() }
     }
 
     /// Speed in m/s, or nil when there is no usable reading. An old fix does not count as the current speed.
@@ -34,9 +55,9 @@ extension LocationSensor: @preconcurrency CLLocationManagerDelegate {
         isDenied = status == .denied || status == .restricted
         isApproximate = manager.accuracyAuthorization == .reducedAccuracy
 
-        if status == .authorizedWhenInUse || status == .authorizedAlways {
-            manager.startUpdatingLocation()
-            if CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
+        isAllowed = status == .authorizedWhenInUse || status == .authorizedAlways
+        if isAllowed {
+            updatePower()
         } else {
             location = nil
             heading = nil
