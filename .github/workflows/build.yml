@@ -39,14 +39,6 @@ jobs:
             done
           ls build/screenshots
 
-      - name: Print the screenshots
-        run: |
-          for file in build/screenshots/*.png; do
-            echo "BEGIN-IMAGE $(basename "$file")"
-            base64 -b 4000 -i "$file"
-            echo "END-IMAGE"
-          done
-
       - name: Build an unsigned app for iPhone
         run: |
           xcodebuild build -project SensorsApp.xcodeproj -scheme SensorsApp -configuration Release \
