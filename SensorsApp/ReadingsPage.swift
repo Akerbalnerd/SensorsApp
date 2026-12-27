@@ -5,24 +5,34 @@ struct ReadingsPage: View {
     let title: String
     let groups: [ReadingGroup]
     @Environment(Sensors.self) private var sensors
-    @Environment(\.isTricorder) private var isTricorder
+    @Environment(\.displayMode) private var displayMode
+    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if isTricorder {
-                    TricorderReadingsPage(title: title, groups: groups) { footer(for: $0) }
-                } else {
+                switch displayMode {
+                case .standard:
                     list
+                case .lcars:
+                    LCARSReadingsPage(title: title, groups: groups) { footer(for: $0) }
+                case .tricorder:
+                    TricorderReadingsPage(groups: groups) { footer(for: $0) }
+                case .trail:
+                    TrailReadingsPage(groups: groups) { footer(for: $0) }
                 }
             }
-            // The tricorder frame has the title in it.
-            .navigationTitle(isTricorder ? "" : title)
+            // The LCARS frame has the title in it.
+            .navigationTitle(displayMode == .lcars ? "" : title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { SettingsButton() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                }
             }
         }
+        // Outside the switch, so that choosing a mode doesn't close the sheet.
+        .sheet(isPresented: $isShowingSettings) { SettingsView() }
     }
 
     private var list: some View {
@@ -105,7 +115,7 @@ struct ReadingRow: View {
     let reading: Reading
     @Environment(Sensors.self) private var sensors
     @Environment(CustomPage.self) private var customPage
-    @Environment(\.isTricorder) private var isTricorder
+    @Environment(\.displayMode) private var displayMode
 
     var body: some View {
         content
@@ -120,8 +130,11 @@ struct ReadingRow: View {
 
     @ViewBuilder private var content: some View {
         let value = reading.value(from: sensors)
-        if isTricorder {
-            TricorderRow(reading: reading, value: value, isOn: sensors.device.power(for: reading))
+        if displayMode.usesCondensedCapitals {
+            CondensedRow(
+                reading: reading, value: value, isOn: sensors.device.power(for: reading),
+                colors: displayMode == .lcars ? LCARSStyle.rowColors : TricorderStyle.rowColors
+            )
         } else if let isOn = sensors.device.power(for: reading) {
             Toggle(isOn: isOn) {
                 LabeledContent(reading.title) { Text(value.parts[0].text).monospacedDigit() }

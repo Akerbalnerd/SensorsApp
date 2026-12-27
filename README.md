@@ -10,8 +10,14 @@ An iPhone app that shows live readings from the phone's sensors. It needs iOS 17
 - **Phone** has the barometer, steps and activity, and device readings.
 - **3D Scan** makes 3D models with the front TrueDepth camera or the back LiDAR.
 
-The gear button opens Settings, where **Tricorder mode** restyles the readings after Star Trek: The Next
-Generation. It's off by default.
+The gear button opens Settings, where you choose a display mode:
+
+- **Standard** uses plain iPhone lists.
+- **LCARS** looks like the computer panels in Star Trek: The Next Generation.
+- **Tricorder** looks like the handheld scanner from the same show. The keys choose what its screen shows, and
+  the lights show which sensors are delivering readings.
+- **Rivian style** is an illustrated dashboard inspired by Rivian's vehicles. The scenery moves at your GPS speed,
+  and it switches between day and night with the phone's light and dark mode.
 
 | Section | What it shows |
 | --- | --- |
