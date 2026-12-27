@@ -3,7 +3,7 @@ import SwiftUI
 enum Tool: String, CaseIterable, Identifiable {
     case recording, drive
     case rangefinder, distanceFinder, scan
-    case metalDetector, spectrum, light, pulse, bluetooth
+    case metalDetector, spectrum, light, pulse, bluetooth, infrared, radiation
 
     var id: Self { self }
 
@@ -19,6 +19,8 @@ enum Tool: String, CaseIterable, Identifiable {
         case .light: "Light meter"
         case .pulse: "Heart rate"
         case .bluetooth: "Bluetooth scanner"
+        case .infrared: "Infrared spotter"
+        case .radiation: "Radiation counter"
         }
     }
 
@@ -34,6 +36,8 @@ enum Tool: String, CaseIterable, Identifiable {
         case .light: "How bright it is, using the camera"
         case .pulse: "With a fingertip on the camera"
         case .bluetooth: "Devices nearby and their signal"
+        case .infrared: "See the light of a TV remote"
+        case .radiation: "Experimental, with the camera covered"
         }
     }
 
@@ -49,13 +53,15 @@ enum Tool: String, CaseIterable, Identifiable {
         case .light: "sun.max"
         case .pulse: "heart"
         case .bluetooth: "antenna.radiowaves.left.and.right"
+        case .infrared: "av.remote"
+        case .radiation: "atom"
         }
     }
 
     static let sections: [(title: String, tools: [Tool])] = [
         ("Record and drive", [.recording, .drive]),
         ("Measure", [.rangefinder, .distanceFinder, .scan]),
-        ("Detect", [.metalDetector, .spectrum, .light, .pulse, .bluetooth]),
+        ("Detect", [.metalDetector, .spectrum, .light, .pulse, .bluetooth, .infrared, .radiation]),
     ]
 }
 
@@ -85,6 +91,8 @@ struct ToolsPage: View {
                 case .light: LightMeterView()
                 case .pulse: PulseView()
                 case .bluetooth: BluetoothView()
+                case .infrared: InfraredView()
+                case .radiation: SpeckView()
                 }
             }
         }

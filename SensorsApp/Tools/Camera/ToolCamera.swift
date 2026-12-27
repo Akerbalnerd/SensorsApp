@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// What a tool needs from one of the back cameras.
+/// What a tool needs from a camera.
 enum CameraJob: Sendable {
     /// The exposure the camera chooses.
     case light
@@ -9,6 +9,10 @@ enum CameraJob: Sendable {
     case pulse
     /// Only a picture to aim with.
     case aim
+    /// Only a picture, from the front camera.
+    case frontPicture
+    /// Bright specks in the dark, with the longest exposure.
+    case specks
     /// Distance from the LiDAR.
     case lidar
 }
@@ -19,9 +23,10 @@ enum CameraSample: Sendable {
     case color(time: Double, red: Double, green: Double, blue: Double)
     /// Meters at the middle of the picture. Nil if nothing came back.
     case depth(Double?)
+    case specks(SpeckCounter.State)
 }
 
-/// One back camera for the light meter, heart rate and rangefinder.
+/// One camera for the tools that need no more than that.
 final class ToolCamera: NSObject, @unchecked Sendable {
     @MainActor let previewLayer = AVCaptureVideoPreviewLayer()
 
@@ -30,6 +35,8 @@ final class ToolCamera: NSObject, @unchecked Sendable {
     private let session = AVCaptureSession()
     private var device: AVCaptureDevice?
     private var timer: DispatchSourceTimer?
+    private var isCountingSpecks = false
+    private var counter: SpeckCounter?
     private var onSample: @Sendable (CameraSample) -> Void = { _ in }
 
     static var hasLidar: Bool { AVCaptureDevice.default(.builtInLiDARDepthCamera, for: .video, position: .back) != nil }
@@ -62,6 +69,16 @@ final class ToolCamera: NSObject, @unchecked Sendable {
         }
     }
 
+    /// Makes the picture darker or brighter than the camera would.
+    func setBrightness(stops: Float) {
+        queue.async { [self] in
+            guard let device, (try? device.lockForConfiguration()) != nil else { return }
+            let bias = min(device.maxExposureTargetBias, max(device.minExposureTargetBias, stops))
+            device.setExposureTargetBias(bias, completionHandler: nil)
+            device.unlockForConfiguration()
+        }
+    }
+
     /// Keeps the exposure as it is, so that the camera doesn't even out the brightness changes of a pulse.
     func lockExposure(_ isLocked: Bool) {
         queue.async { [self] in
@@ -78,6 +95,8 @@ final class ToolCamera: NSObject, @unchecked Sendable {
         timer?.cancel()
         timer = nil
         onSample = { _ in }
+        isCountingSpecks = false
+        counter = nil
         // This also turns the flash off.
         if session.isRunning { session.stopRunning() }
         session.beginConfiguration()
@@ -90,8 +109,8 @@ final class ToolCamera: NSObject, @unchecked Sendable {
     private func begin(_ job: CameraJob, onSample: @escaping @Sendable (CameraSample) -> Void) throws -> Double {
         end()
         let type: AVCaptureDevice.DeviceType = job == .lidar ? .builtInLiDARDepthCamera : .builtInWideAngleCamera
-        guard let device = AVCaptureDevice.default(type, for: .video, position: .back) else {
-            throw job == .lidar ? CameraProblem.noDepthSensor : CameraProblem.failed("The back camera is not available.")
+        guard let device = AVCaptureDevice.default(type, for: .video, position: job == .frontPicture ? .front : .back) else {
+            throw job == .lidar ? CameraProblem.noDepthSensor : CameraProblem.failed("The camera is not available.")
         }
         do {
             try configure(device, for: job)
@@ -99,6 +118,8 @@ final class ToolCamera: NSObject, @unchecked Sendable {
             self.onSample = onSample
             session.startRunning()
             if job == .pulse { try turnOnFlash(device) }
+            if job == .specks { try setLongExposure(device) }
+            isCountingSpecks = job == .specks
         } catch {
             end()
             throw error
@@ -111,20 +132,19 @@ final class ToolCamera: NSObject, @unchecked Sendable {
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         let input = try AVCaptureDeviceInput(device: device)
-        guard session.canAddInput(input) else { throw CameraProblem.failed("The back camera is not available.") }
+        guard session.canAddInput(input) else { throw CameraProblem.failed("The camera is not available.") }
         session.addInput(input)
         switch job {
         case .light:
             session.sessionPreset = .vga640x480
         case .pulse:
             session.sessionPreset = .vga640x480
-            let output = AVCaptureVideoDataOutput()
-            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-            output.alwaysDiscardsLateVideoFrames = true
-            output.setSampleBufferDelegate(self, queue: queue)
-            guard session.canAddOutput(output) else { throw CameraProblem.failed("The back camera gives no video.") }
-            session.addOutput(output)
-        case .aim:
+            try addVideoOutput(kCVPixelFormatType_32BGRA)
+        case .specks:
+            // Fine enough that a speck of one pixel isn't averaged away.
+            session.sessionPreset = .hd1920x1080
+            try addVideoOutput(kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
+        case .aim, .frontPicture:
             session.sessionPreset = .photo
         case .lidar:
             session.sessionPreset = .inputPriority
@@ -136,6 +156,31 @@ final class ToolCamera: NSObject, @unchecked Sendable {
             session.addOutput(output)
             try chooseDepthFormat(device)
         }
+    }
+
+    private func addVideoOutput(_ format: OSType) throws {
+        let output = AVCaptureVideoDataOutput()
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: format]
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(self, queue: queue)
+        guard session.canAddOutput(output) else { throw CameraProblem.failed("The camera gives no video.") }
+        session.addOutput(output)
+    }
+
+    /// Fixed, so that the noise stays the same, and long, so that little of the time is missed.
+    private func setLongExposure(_ device: AVCaptureDevice) throws {
+        guard device.isExposureModeSupported(.custom) else { throw CameraProblem.failed("This camera's exposure can't be set.") }
+        try device.lockForConfiguration()
+        defer { device.unlockForConfiguration() }
+        let format = device.activeFormat
+        let frame = CMTime(value: 1, timescale: 15)
+        if format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 15 && $0.maxFrameRate >= 15 }) {
+            device.activeVideoMinFrameDuration = frame
+            device.activeVideoMaxFrameDuration = frame
+        }
+        device.setExposureModeCustom(
+            duration: CMTimeMinimum(format.maxExposureDuration, frame), iso: min(format.maxISO, max(format.minISO, 800)),
+            completionHandler: nil)
     }
 
     /// The finest depth, and with it the smallest video, because that is only used for aiming.
@@ -192,6 +237,10 @@ extension ToolCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let image = CMSampleBufferGetImageBuffer(buffer) else { return }
         CVPixelBufferLockBaseAddress(image, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
+        if CVPixelBufferIsPlanar(image) {
+            countSpecks(image, at: CMSampleBufferGetPresentationTimeStamp(buffer).seconds)
+            return
+        }
         guard let base = CVPixelBufferGetBaseAddress(image) else { return }
         let rowBytes = CVPixelBufferGetBytesPerRow(image)
         var (red, green, blue, count) = (0, 0, 0, 0)
@@ -205,6 +254,16 @@ extension ToolCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         onSample(.color(
             time: CMSampleBufferGetPresentationTimeStamp(buffer).seconds, red: Double(red) / Double(count),
             green: Double(green) / Double(count), blue: Double(blue) / Double(count)))
+    }
+
+    /// Uses the first plane, which is the brightness.
+    private func countSpecks(_ image: CVPixelBuffer, at time: Double) {
+        guard isCountingSpecks, let base = CVPixelBufferGetBaseAddressOfPlane(image, 0) else { return }
+        let (width, height) = (CVPixelBufferGetWidthOfPlane(image, 0), CVPixelBufferGetHeightOfPlane(image, 0))
+        if counter?.width != width || counter?.height != height { counter = SpeckCounter(width: width, height: height) }
+        counter?.add(
+            base.assumingMemoryBound(to: UInt8.self), rowBytes: CVPixelBufferGetBytesPerRowOfPlane(image, 0), at: time)
+        if let state = counter?.state { onSample(.specks(state)) }
     }
 }
 

@@ -152,7 +152,7 @@ final class ScreenshotTests: XCTestCase {
 
         for (tool, value) in [
             ("drive", "s"), ("metalDetector", "µT"), ("spectrum", "Hz"), ("light", "lux"), ("pulse", "bpm"),
-            ("distanceFinder", "3.27 m"),
+            ("distanceFinder", "3.27 m"), ("infrared", "simulator"), ("radiation", "Counting"),
         ] {
             openTool(tool, in: app)
             let reading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch

@@ -109,7 +109,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sensors;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Lists the Bluetooth devices around you and how strong their signals are.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse. Pictures and scans stay on your iPhone unless you share them.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse, and looks for infrared light and radiation. Pictures and scans stay on your iPhone unless you share them.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds another iPhone running this app, to measure the distance to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows how loud it is around you and which frequencies there are. Sound is never recorded or saved.";
@@ -136,7 +136,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sensors;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Lists the Bluetooth devices around you and how strong their signals are.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse. Pictures and scans stay on your iPhone unless you share them.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse, and looks for infrared light and radiation. Pictures and scans stay on your iPhone unless you share them.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds another iPhone running this app, to measure the distance to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows how loud it is around you and which frequencies there are. Sound is never recorded or saved.";

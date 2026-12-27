@@ -255,3 +255,73 @@ struct RecordingFileTests {
         #expect(points.contains { $0.time == 3210 && $0.value == 99 })
     }
 }
+
+struct SpeckCounterTests {
+    private let width = 200
+    private let height = 150
+
+    /// Dark pictures with noise and one bad pixel that is always bright.
+    private func picture(specks: [Int] = [], light: UInt8 = 0) -> [UInt8] {
+        var pixels = (0..<width * height).map { _ in UInt8.random(in: 1...9) + light }
+        pixels[777] = 200
+        for index in specks { pixels[index] = 80 }
+        return pixels
+    }
+
+    private func learned(_ time: inout Double) -> SpeckCounter {
+        var counter = SpeckCounter(width: width, height: height)
+        for _ in 0..<SpeckCounter.learningFrames { add(picture(), to: &counter, &time) }
+        return counter
+    }
+
+    private func add(_ pixels: [UInt8], to counter: inout SpeckCounter, _ time: inout Double) {
+        time += 0.3
+        counter.add(pixels, rowBytes: width, at: time)
+    }
+
+    @Test func ignoresNoiseAndBadPixels() {
+        var time = 0.0
+        var counter = learned(&time)
+        #expect(counter.state.phase == .counting)
+        for _ in 0..<200 { add(picture(), to: &counter, &time) }
+        #expect(counter.state.count == 0)
+        #expect(abs(counter.state.seconds - 60) < 0.01)
+    }
+
+    @Test func countsSpecksOnce() throws {
+        var time = 0.0
+        var counter = learned(&time)
+        // Two neighbors are one speck, and a pixel that keeps lighting up is a bad one.
+        add(picture(specks: [10_050, 10_051, 20_100]), to: &counter, &time)
+        #expect(counter.state.count == 2)
+        add(picture(specks: [20_100]), to: &counter, &time)
+        #expect(counter.state.count == 2)
+        add(picture(specks: [5_000]), to: &counter, &time)
+        #expect(counter.state.count == 3)
+        #expect(counter.state.rate == nil)
+        for _ in 0..<200 { add(picture(), to: &counter, &time) }
+        #expect(abs(try #require(counter.state.rate).perMinute - 3) < 0.1)
+    }
+
+    @Test func pausesWhenLightGetsIn() {
+        var time = 0.0
+        var counter = learned(&time)
+        add(picture(specks: [5_000]), to: &counter, &time)
+        let before = counter.state
+        add(picture(light: 60), to: &counter, &time)
+        #expect(counter.state.phase == .uncovered)
+        // A faint leak lights up many places at once.
+        add(picture(specks: Array(stride(from: 0, to: 30_000, by: 1_010))), to: &counter, &time)
+        #expect(counter.state.count == before.count)
+        #expect(counter.state.seconds == before.seconds)
+    }
+
+    @Test func learnsOnlyInTheDark() {
+        var time = 0.0
+        var counter = SpeckCounter(width: width, height: height)
+        for _ in 0..<50 { add(picture(), to: &counter, &time) }
+        add(picture(light: 100), to: &counter, &time)
+        add(picture(), to: &counter, &time)
+        #expect(counter.state.phase == .learning(1 / Double(SpeckCounter.learningFrames)))
+    }
+}

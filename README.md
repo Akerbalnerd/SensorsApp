@@ -52,6 +52,8 @@ iOS does not let apps read the ambient light sensor, the air temperature or a li
 | Light meter | Brightness in lux from the camera's exposure | An estimate, with a correction to match a real meter |
 | Heart rate | Pulse from a fingertip on the camera and flash | For fun, not a medical device |
 | Bluetooth scanner | Nearby devices and their signal strength | Many devices hide their name |
+| Infrared spotter | Shows the light of a TV remote on the front or back camera | Most iPhone cameras filter infrared out, so it may stay dark. It doesn't show heat |
+| Radiation counter | Counts bright specks while the camera is covered | Experimental and not checked against a real source. It can't tell whether a place is safe |
 
 None of them needs a paid Apple developer account.
 
