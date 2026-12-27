@@ -178,7 +178,7 @@ struct TricorderRow: View {
     let isOn: Binding<Bool>?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: isOn == nil ? .firstTextBaseline : .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(reading.title.uppercased())
                     .tricorderFont(.subheadline, weight: .medium)
@@ -215,7 +215,7 @@ struct TricorderRow: View {
                     .multilineTextAlignment(.trailing)
             }
             if let isOn {
-                Toggle(reading.title, isOn: isOn).labelsHidden()
+                Toggle(reading.title, isOn: isOn).labelsHidden().padding(.trailing, 2)
             }
         }
         .contentShape(.rect)
