@@ -34,3 +34,7 @@ func format(_ value: Double?, decimals: Int = 2, unit: String = "") -> String {
     if unit.isEmpty { return number }
     return unit == "°" ? number + unit : "\(number) \(unit)"
 }
+
+func formatAccuracy(_ value: Double?, unit: String) -> String {
+    value == nil ? noReading : "± " + format(value, decimals: 0, unit: unit)
+}

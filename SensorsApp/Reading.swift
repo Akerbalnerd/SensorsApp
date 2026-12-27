@@ -1,0 +1,248 @@
+import CoreLocation
+import Foundation
+
+/// The sections that readings are listed under.
+enum ReadingGroup: CaseIterable, Identifiable {
+    case speed, position, compass, fused, raw, barometer, steps, device
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .speed: "GPS speed"
+        case .position: "GPS position"
+        case .compass: "Compass"
+        case .fused: "Motion, combined by iOS"
+        case .raw: "Motion, raw sensors"
+        case .barometer: "Barometer"
+        case .steps: "Steps and activity"
+        case .device: "Device"
+        }
+    }
+
+    var readings: [Reading] { Reading.allCases.filter { $0.group == self } }
+}
+
+/// Everything the app can show. The raw values are saved in the custom page, so don't rename them.
+enum Reading: String, CaseIterable, Identifiable {
+    case speed
+    case latitude, longitude, positionAccuracy, altitude, altitudeAccuracy, course, floor, fixAge
+    case trueHeading, magneticHeading, headingAccuracy
+    case attitude, quaternion, fusedRotationRate, gravity, userAcceleration
+    case calibratedMagneticField, magneticCalibration, fusedHeading
+    case accelerometer, gyroscope, magnetometer
+    case pressure, relativeAltitude, absoluteAltitude, absoluteAltitudeAccuracy
+    case activity, activityConfidence, steps, distance, floorsUp, floorsDown, pace, cadence
+    case battery, power, thermalState, orientation, brightness, proximity, timesCovered, soundLevel
+
+    var id: Self { self }
+
+    var group: ReadingGroup {
+        switch self {
+        case .speed: .speed
+        case .latitude, .longitude, .positionAccuracy, .altitude, .altitudeAccuracy, .course, .floor, .fixAge:
+            .position
+        case .trueHeading, .magneticHeading, .headingAccuracy: .compass
+        case .attitude, .quaternion, .fusedRotationRate, .gravity, .userAcceleration,
+             .calibratedMagneticField, .magneticCalibration, .fusedHeading: .fused
+        case .accelerometer, .gyroscope, .magnetometer: .raw
+        case .pressure, .relativeAltitude, .absoluteAltitude, .absoluteAltitudeAccuracy: .barometer
+        case .activity, .activityConfidence, .steps, .distance, .floorsUp, .floorsDown, .pace, .cadence: .steps
+        case .battery, .power, .thermalState, .orientation, .brightness, .proximity, .timesCovered, .soundLevel:
+            .device
+        }
+    }
+
+    /// Makes sense on its own, because the custom page shows readings without their section.
+    var title: String {
+        switch self {
+        case .speed: "GPS speed"
+        case .latitude: "Latitude"
+        case .longitude: "Longitude"
+        case .positionAccuracy: "Position accuracy"
+        case .altitude: "GPS altitude"
+        case .altitudeAccuracy: "GPS altitude accuracy"
+        case .course: "Direction of travel"
+        case .floor: "Building floor"
+        case .fixAge: "Last GPS fix"
+        case .trueHeading: "True north heading"
+        case .magneticHeading: "Magnetic heading"
+        case .headingAccuracy: "Compass accuracy"
+        case .attitude: "Attitude"
+        case .quaternion: "Attitude quaternion"
+        case .fusedRotationRate: "Rotation rate"
+        case .gravity: "Gravity"
+        case .userAcceleration: "Acceleration without gravity"
+        case .calibratedMagneticField: "Calibrated magnetic field"
+        case .magneticCalibration: "Magnetic calibration"
+        case .fusedHeading: "Motion heading"
+        case .accelerometer: "Accelerometer"
+        case .gyroscope: "Gyroscope"
+        case .magnetometer: "Magnetometer"
+        case .pressure: "Air pressure"
+        case .relativeAltitude: "Height change since opening"
+        case .absoluteAltitude: "Altitude above sea level"
+        case .absoluteAltitudeAccuracy: "Sea level altitude accuracy"
+        case .activity: "Activity"
+        case .activityConfidence: "Activity confidence"
+        case .steps: "Steps since opening"
+        case .distance: "Distance walked"
+        case .floorsUp: "Floors up"
+        case .floorsDown: "Floors down"
+        case .pace: "Pace"
+        case .cadence: "Cadence"
+        case .battery: "Battery"
+        case .power: "Power"
+        case .thermalState: "Temperature state"
+        case .orientation: "Orientation"
+        case .brightness: "Screen brightness"
+        case .proximity: "Proximity sensor"
+        case .timesCovered: "Times covered"
+        case .soundLevel: "Sound level"
+        }
+    }
+}
+
+struct ReadingValue {
+    struct Part {
+        var label: String
+        var text: String
+    }
+
+    /// One part without a label, or one part per axis.
+    var parts: [Part]
+    /// Set only when there are several parts. A single value carries its unit in the text.
+    var unit = ""
+
+    init(_ text: String) {
+        parts = [Part(label: "", text: text)]
+    }
+
+    init(_ values: [(String, Double?)], decimals: Int, unit: String) {
+        parts = values.map { Part(label: $0.0, text: format($0.1, decimals: decimals)) }
+        self.unit = unit
+    }
+
+    init(_ vector: Vector?, decimals: Int = 3, unit: String, labels: [String] = ["X", "Y", "Z"]) {
+        self.init(Array(zip(labels, [vector?.x, vector?.y, vector?.z])), decimals: decimals, unit: unit)
+    }
+}
+
+extension Reading {
+    @MainActor
+    func value(from sensors: Sensors) -> ReadingValue {
+        let fix = sensors.location.location
+        let heading = sensors.location.heading
+        let fused = sensors.motion.fused
+        let raw = sensors.motion.raw
+        let barometer = sensors.motion.barometer
+        let steps = sensors.motion.steps
+        let device = sensors.device
+
+        switch self {
+        case .speed:
+            let unit = sensors.speedUnit
+            let speed = sensors.location.currentSpeed(at: sensors.now)
+            return ReadingValue(format(speed.map(unit.convert), decimals: 1, unit: unit.rawValue))
+
+        case .latitude:
+            return ReadingValue(format(fix?.validCoordinate?.latitude, decimals: 6, unit: "°"))
+        case .longitude:
+            return ReadingValue(format(fix?.validCoordinate?.longitude, decimals: 6, unit: "°"))
+        case .positionAccuracy:
+            return ReadingValue(formatAccuracy(fix?.horizontalAccuracy.validReading, unit: "m"))
+        case .altitude:
+            return ReadingValue(format(fix?.validAltitude, decimals: 1, unit: "m"))
+        case .altitudeAccuracy:
+            return ReadingValue(formatAccuracy(fix?.validAltitude == nil ? nil : fix?.verticalAccuracy, unit: "m"))
+        case .course:
+            return ReadingValue(format(fix?.course.validReading, decimals: 0, unit: "°"))
+        case .floor:
+            return ReadingValue(fix?.floor.map { "\($0.level)" } ?? noReading)
+        case .fixAge:
+            let age = fix.map { max(0, sensors.now.timeIntervalSince($0.timestamp)) }
+            return ReadingValue(format(age, decimals: 0, unit: "s ago"))
+
+        case .trueHeading:
+            return ReadingValue(format(heading?.trueHeading.validReading, decimals: 0, unit: "°"))
+        case .magneticHeading:
+            return ReadingValue(format(heading?.magneticHeading.validReading, decimals: 0, unit: "°"))
+        case .headingAccuracy:
+            return ReadingValue(formatAccuracy(heading?.headingAccuracy.validReading, unit: "°"))
+
+        case .attitude:
+            return ReadingValue(fused?.rollPitchYaw, decimals: 1, unit: "°", labels: ["Roll", "Pitch", "Yaw"])
+        case .quaternion:
+            let q = fused?.quaternion
+            return ReadingValue([("W", q?.w), ("X", q?.x), ("Y", q?.y), ("Z", q?.z)], decimals: 3, unit: "")
+        case .fusedRotationRate:
+            return ReadingValue(fused?.rotationRate, unit: "rad/s")
+        case .gravity:
+            return ReadingValue(fused?.gravity, unit: "g")
+        case .userAcceleration:
+            return ReadingValue(fused?.userAcceleration, unit: "g")
+        case .calibratedMagneticField:
+            return ReadingValue(fused?.magneticField, decimals: 1, unit: "µT")
+        case .magneticCalibration:
+            return ReadingValue(fused?.magneticFieldAccuracy ?? noReading)
+        case .fusedHeading:
+            return ReadingValue(format(fused?.heading, decimals: 0, unit: "°"))
+
+        case .accelerometer:
+            return ReadingValue(raw.acceleration, unit: "g")
+        case .gyroscope:
+            return ReadingValue(raw.rotationRate, unit: "rad/s")
+        case .magnetometer:
+            return ReadingValue(raw.magneticField, decimals: 1, unit: "µT")
+
+        case .pressure:
+            return ReadingValue(format(barometer.pressure, decimals: 1, unit: "hPa"))
+        case .relativeAltitude:
+            return ReadingValue(format(barometer.relativeAltitude, unit: "m"))
+        case .absoluteAltitude:
+            return ReadingValue(format(barometer.absoluteAltitude, decimals: 1, unit: "m"))
+        case .absoluteAltitudeAccuracy:
+            return ReadingValue(formatAccuracy(barometer.absoluteAltitudeAccuracy, unit: "m"))
+
+        case .activity:
+            return ReadingValue(sensors.motion.activity?.name ?? noReading)
+        case .activityConfidence:
+            return ReadingValue(sensors.motion.activity?.confidence ?? noReading)
+        case .steps:
+            return ReadingValue(steps.map { "\($0.count)" } ?? noReading)
+        case .distance:
+            return ReadingValue(format(steps?.distance, decimals: 0, unit: "m"))
+        case .floorsUp:
+            return ReadingValue(steps?.floorsUp.map { "\($0)" } ?? noReading)
+        case .floorsDown:
+            return ReadingValue(steps?.floorsDown.map { "\($0)" } ?? noReading)
+        case .pace:
+            return ReadingValue(format(steps?.pace, unit: "s/m"))
+        case .cadence:
+            return ReadingValue(format(steps?.cadence, decimals: 1, unit: "steps/s"))
+
+        case .battery:
+            return ReadingValue(format(device.batteryLevel, decimals: 0, unit: "%"))
+        case .power:
+            return ReadingValue(device.batteryState)
+        case .thermalState:
+            return ReadingValue(device.thermalState)
+        case .orientation:
+            return ReadingValue(device.orientation)
+        case .brightness:
+            return ReadingValue(format(device.brightness, decimals: 0, unit: "%"))
+        case .proximity:
+            return ReadingValue(device.isProximityOn ? (device.isNear ? "Near" : "Clear") : "Off")
+        case .timesCovered:
+            return ReadingValue(device.isProximityOn ? "\(device.timesCovered)" : noReading)
+        case .soundLevel:
+            return ReadingValue(device.isMicrophoneOn ? format(device.soundLevel, decimals: 0, unit: "dBFS") : "Off")
+        }
+    }
+}
+
+private extension CLLocation {
+    // Core Location marks an unusable position or altitude through its accuracy.
+    var validCoordinate: CLLocationCoordinate2D? { horizontalAccuracy >= 0 ? coordinate : nil }
+    var validAltitude: Double? { verticalAccuracy > 0 ? altitude : nil }
+}

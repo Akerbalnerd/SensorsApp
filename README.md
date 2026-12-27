@@ -1,6 +1,13 @@
 # SensorsApp
 
-A one-screen iPhone app that shows live readings from the phone's sensors. It needs iOS 17 or later.
+An iPhone app that shows live readings from the phone's sensors. It needs iOS 17 or later.
+
+- **My page** holds the measurements you choose. Tap **Edit**, then drag measurements in from the tray, drag
+  tiles to rearrange them, or drag a tile back to the tray to remove it. You can also touch and hold a row on
+  any other page and choose **Add to My page**.
+- **Location** has GPS speed, GPS position and the compass.
+- **Motion** has the combined and raw motion sensors.
+- **Phone** has the barometer, steps and activity, and device readings.
 
 | Section | What it shows |
 | --- | --- |
