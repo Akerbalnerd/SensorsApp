@@ -87,6 +87,12 @@ final class MotionSensors {
 
         let status = CMMotionActivityManager.authorizationStatus()
         isDenied = status == .denied || status == .restricted
+        #else
+        // Some movement, so the acceleration plot has something to draw.
+        let time = Date.now.timeIntervalSinceReferenceDate
+        fused?.userAcceleration = Vector(
+            x: 0.04 * sin(time * 2.1), y: 0.03 * sin(time * 3.7 + 1), z: 0.02 * sin(time * 6.3 + 2)
+        )
         #endif
     }
 

@@ -4,6 +4,7 @@ import XCTest
 @MainActor
 final class ScreenshotTests: XCTestCase {
     private var screenshotCount = 0
+    private var screenshotPrefix = "screen"
 
     func testPagesAndCustomPage() {
         let app = XCUIApplication()
@@ -49,6 +50,43 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.switches.element(boundBy: 0).exists, "Did not reach the end of the Phone page")
     }
 
+    func testTricorderMode() {
+        screenshotPrefix = "screen-tricorder"
+        let app = XCUIApplication()
+        app.launchArguments = ["-customPage", "(speed, trueHeading, pressure, userAcceleration, activity, steps)"]
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+
+        setTricorderMode(on: true, in: app)
+        let header = app.staticTexts["MY PAGE"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "The tricorder look did not turn on")
+        Thread.sleep(forTimeInterval: 10) // Fill the acceleration plot.
+        keepScreenshot(of: app)
+        for tab in ["Location", "Motion", "Phone"] {
+            app.tabBars.buttons[tab].tap()
+            keepScreenshot(of: app)
+        }
+        app.buttons["Go to Device"].tap()
+        keepScreenshot(of: app)
+
+        app.tabBars.buttons["My page"].tap()
+        setTricorderMode(on: false, in: app)
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "The tricorder look did not turn off")
+    }
+
+    private func setTricorderMode(on: Bool, in app: XCUIApplication) {
+        app.buttons["Settings"].firstMatch.tap()
+        let toggle = app.switches["Tricorder mode"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        if toggle.value as? String != (on ? "1" : "0") {
+            // The control sits at the right end of the row.
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
+        XCTAssertEqual(toggle.value as? String, on ? "1" : "0")
+        app.buttons["Done"].firstMatch.tap()
+    }
+
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
     }
@@ -67,7 +105,7 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1) // Let animations finish.
         screenshotCount += 1
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "screen-\(screenshotCount)"
+        screenshot.name = "\(screenshotPrefix)-\(screenshotCount)"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }

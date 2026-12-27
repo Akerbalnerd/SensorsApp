@@ -5,27 +5,42 @@ struct ReadingsPage: View {
     let title: String
     let groups: [ReadingGroup]
     @Environment(Sensors.self) private var sensors
+    @Environment(\.isTricorder) private var isTricorder
 
     var body: some View {
         NavigationStack {
-            List {
-                SimulatorNote()
-                ForEach(groups) { group in
-                    Section {
-                        if group == .speed {
-                            SpeedView()
-                        } else {
-                            ForEach(group.readings) { ReadingRow(reading: $0) }
-                        }
-                    } header: {
-                        Text(group.title)
-                    } footer: {
-                        if let footer = footer(for: group) { Text(footer) }
-                    }
+            Group {
+                if isTricorder {
+                    TricorderReadingsPage(title: title, groups: groups) { footer(for: $0) }
+                } else {
+                    list
                 }
             }
-            .navigationTitle(title)
+            // The tricorder frame has the title in it.
+            .navigationTitle(isTricorder ? "" : title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { SettingsButton() }
+            }
+        }
+    }
+
+    private var list: some View {
+        List {
+            SimulatorNote()
+            ForEach(groups) { group in
+                Section {
+                    if group == .speed {
+                        SpeedView()
+                    } else {
+                        ForEach(group.readings) { ReadingRow(reading: $0) }
+                    }
+                } header: {
+                    Text(group.title)
+                } footer: {
+                    if let footer = footer(for: group) { Text(footer) }
+                }
+            }
         }
     }
 
@@ -72,7 +87,7 @@ private struct SpeedView: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
-            Text(caption(speed))
+            Text(sensors.speedCaption)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -84,22 +99,13 @@ private struct SpeedView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
     }
-
-    private func caption(_ speed: Double?) -> String {
-        let location = sensors.location
-        let unit = sensors.speedUnit
-        if location.isDenied { return "Location access is off for this app in Settings." }
-        if location.isApproximate { return "Turn on Precise Location for this app in Settings to get speed." }
-        guard speed != nil else { return "Waiting for GPS. It works best outdoors." }
-        guard let accuracy = location.location?.speedAccuracy.validReading else { return "Accuracy unknown" }
-        return "± \(format(unit.convert(metersPerSecond: accuracy), decimals: 1, unit: unit.rawValue))"
-    }
 }
 
-private struct ReadingRow: View {
+struct ReadingRow: View {
     let reading: Reading
     @Environment(Sensors.self) private var sensors
     @Environment(CustomPage.self) private var customPage
+    @Environment(\.isTricorder) private var isTricorder
 
     var body: some View {
         content
@@ -114,7 +120,9 @@ private struct ReadingRow: View {
 
     @ViewBuilder private var content: some View {
         let value = reading.value(from: sensors)
-        if let isOn = sensors.device.power(for: reading) {
+        if isTricorder {
+            TricorderRow(reading: reading, value: value, isOn: sensors.device.power(for: reading))
+        } else if let isOn = sensors.device.power(for: reading) {
             Toggle(isOn: isOn) {
                 LabeledContent(reading.title) { Text(value.parts[0].text).monospacedDigit() }
             }

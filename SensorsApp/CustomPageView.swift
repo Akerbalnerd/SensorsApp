@@ -3,12 +3,16 @@ import SwiftUI
 /// Tiles the user chooses and arranges. While editing, a tray below lists the readings to drag in.
 struct CustomPageView: View {
     @Environment(CustomPage.self) private var page
+    @Environment(\.isTricorder) private var isTricorder
     @State private var isEditing = false
     @State private var isTargeted = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if isTricorder {
+                    TricorderHeader(title: "My page").padding(.horizontal, 12)
+                }
                 tiles
                 if isEditing {
                     Divider()
@@ -17,12 +21,15 @@ struct CustomPageView: View {
                         .transition(.move(edge: .bottom))
                 }
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("My page")
+            .background(isTricorder ? .black : Color(.systemGroupedBackground))
+            .navigationTitle(isTricorder ? "" : "My page")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button(isEditing ? "Done" : "Edit") {
-                    withAnimation { isEditing.toggle() }
+                ToolbarItem(placement: .topBarLeading) { SettingsButton() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(isEditing ? "Done" : "Edit") {
+                        withAnimation { isEditing.toggle() }
+                    }
                 }
             }
         }
@@ -32,6 +39,7 @@ struct CustomPageView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 SimulatorNote()
+                if isTricorder, !isEditing { TricorderTrace() }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(page.readings) { ReadingTile(reading: $0, isEditing: isEditing) }
                 }
@@ -67,13 +75,12 @@ private struct ReadingTile: View {
     let isEditing: Bool
     @Environment(CustomPage.self) private var page
     @Environment(Sensors.self) private var sensors
+    @Environment(\.isTricorder) private var isTricorder
     @State private var isTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(reading.title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            title
                 .lineLimit(2)
                 .padding(.trailing, isEditing ? 24 : 0)
             Spacer(minLength: 0)
@@ -83,8 +90,9 @@ private struct ReadingTile: View {
             }
         }
         .padding(14)
+        .padding(.leading, isTricorder ? 6 : 0)
         .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+        .background { background }
         .overlay {
             if isTargeted {
                 RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor, lineWidth: 3)
@@ -112,15 +120,43 @@ private struct ReadingTile: View {
             }
         }
     }
+
+    @ViewBuilder private var title: some View {
+        if isTricorder {
+            Text(reading.title.uppercased())
+                .tricorderFont(.subheadline, weight: .bold)
+                .foregroundStyle(TricorderStyle.color(for: reading.group))
+        } else {
+            Text(reading.title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var background: some View {
+        if isTricorder {
+            // A colored edge on the left, like the blocks of the frame.
+            HStack(spacing: 0) {
+                TricorderStyle.color(for: reading.group).frame(width: 8)
+                Color(white: 0.09)
+            }
+            .clipShape(.rect(cornerRadius: 18))
+        } else {
+            RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemGroupedBackground))
+        }
+    }
 }
 
 private struct ReadingTileValue: View {
     let value: ReadingValue
+    @Environment(\.isTricorder) private var isTricorder
 
     var body: some View {
         if value.parts.count == 1 {
             Text(value.parts[0].text)
-                .font(.system(.title, design: .rounded, weight: .semibold))
+                .font(.system(.title, design: isTricorder ? .default : .rounded, weight: .semibold))
+                .fontWidth(isTricorder ? .condensed : .standard)
+                .foregroundStyle(isTricorder ? TricorderStyle.peach : .primary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
@@ -134,6 +170,8 @@ private struct ReadingTileValue: View {
                         Spacer()
                         Text(value.unit.isEmpty ? part.text : "\(part.text) \(value.unit)")
                             .monospacedDigit()
+                            .fontWidth(isTricorder ? .condensed : .standard)
+                            .foregroundStyle(isTricorder ? TricorderStyle.peach : .primary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }

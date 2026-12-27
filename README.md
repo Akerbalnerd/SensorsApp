@@ -9,6 +9,9 @@ An iPhone app that shows live readings from the phone's sensors. It needs iOS 17
 - **Motion** has the combined and raw motion sensors.
 - **Phone** has the barometer, steps and activity, and device readings.
 
+The gear button opens Settings, where **Tricorder mode** restyles the readings after Star Trek: The Next
+Generation. It's off by default.
+
 | Section | What it shows |
 | --- | --- |
 | GPS speed | Speed in km/h, mph, m/s or knots, with its accuracy |
