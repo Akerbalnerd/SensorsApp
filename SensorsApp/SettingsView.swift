@@ -27,6 +27,5 @@ struct SettingsView: View {
             .toolbar { Button("Done") { dismiss() } }
         }
         .presentationDetents([.medium, .large])
-        .preferredColorScheme(displayMode.colorScheme)
     }
 }

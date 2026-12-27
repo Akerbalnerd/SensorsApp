@@ -21,7 +21,7 @@ struct ContentView: View {
         .environment(customPage)
         .environment(\.displayMode, displayMode)
         .tint(displayMode.tint)
-        .preferredColorScheme(displayMode.colorScheme)
+        .onChange(of: displayMode, initial: true) { displayMode.applyInterfaceStyle() }
         .task { await sensors.run() }
         .onChange(of: scenePhase) {
             if scenePhase == .background { sensors.device.stopMicrophone() }

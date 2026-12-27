@@ -28,8 +28,16 @@ enum DisplayMode: String, CaseIterable, Identifiable {
 
     var usesCondensedCapitals: Bool { self == .lcars || self == .tricorder }
 
-    /// Nil follows the system setting.
-    var colorScheme: ColorScheme? { usesCondensedCapitals ? .dark : nil }
+    /// Sets the dark looks to dark and lets the others follow the system.
+    /// SwiftUI's preferredColorScheme stops following the system once it has forced a scheme.
+    @MainActor
+    func applyInterfaceStyle() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                window.overrideUserInterfaceStyle = usesCondensedCapitals ? .dark : .unspecified
+            }
+        }
+    }
 
     var tint: Color? {
         switch self {

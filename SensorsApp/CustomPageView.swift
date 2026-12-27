@@ -108,7 +108,7 @@ private struct ReadingTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             title
-                .lineLimit(2)
+                .lineLimit(3)
                 .padding(.trailing, isEditing ? 24 : 0)
             Spacer(minLength: 0)
             ReadingTileValue(value: reading.value(from: sensors))

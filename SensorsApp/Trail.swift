@@ -125,7 +125,8 @@ struct TrailHero: View {
         case .tilt:
             return (format(sensors.motion.sideTilt, decimals: 0, unit: "°"), "", "Side tilt. The horizon stays level.")
         case .battery:
-            return (format(sensors.device.batteryLevel, decimals: 0), "%", "Battery: \(sensors.device.batteryState)")
+            let level = sensors.device.batteryLevel
+            return (format(level, decimals: 0), level == nil ? "" : "%", "Battery: \(sensors.device.batteryState)")
         }
     }
 
@@ -160,18 +161,18 @@ private struct TrailScene: View {
             )
 
             // Turn the world against the phone, and draw wide enough that no corner is left empty.
-            context.translateBy(x: size.width / 2, y: size.height * 0.7)
+            context.translateBy(x: size.width / 2, y: size.height * 0.75)
             context.rotate(by: .degrees(-tilt))
             let reach = hypot(size.width, size.height)
             let unit = size.height / 330
 
             if isNight { drawStars(&context, reach: reach, unit: unit) }
-            let sun = CGRect(x: 78 * unit, y: -118 * unit, width: 46 * unit, height: 46 * unit)
+            let sun = CGRect(x: 122 * unit, y: -218 * unit, width: 40 * unit, height: 40 * unit)
             context.fill(Path(ellipseIn: sun), with: .color(palette.sun))
 
-            drawPeaks(&context, reach: reach, colors: palette.far, spacing: 120 * unit, height: 96 * unit,
+            drawPeaks(&context, reach: reach, colors: palette.far, spacing: 120 * unit, height: 86 * unit,
                       base: 0, offset: distance * 0.4 * unit, seed: 1)
-            drawPeaks(&context, reach: reach, colors: palette.middle, spacing: 92 * unit, height: 62 * unit,
+            drawPeaks(&context, reach: reach, colors: palette.middle, spacing: 92 * unit, height: 56 * unit,
                       base: 6 * unit, offset: distance * 1.2 * unit, seed: 2)
             drawPeaks(&context, reach: reach, colors: palette.near, spacing: 150 * unit, height: 34 * unit,
                       base: 18 * unit, offset: distance * 3 * unit, seed: 3)
@@ -181,15 +182,16 @@ private struct TrailScene: View {
             drawTrees(&context, reach: reach, color: palette.tree, unit: unit)
 
             context.fill(
-                Path(CGRect(x: -reach, y: 52 * unit, width: 2 * reach, height: 26 * unit)), with: .color(palette.road)
+                Path(CGRect(x: -reach, y: 44 * unit, width: 2 * reach, height: 26 * unit)), with: .color(palette.road)
             )
             let dash = 34 * unit
             let shift = (distance * 14 * unit).truncatingRemainder(dividingBy: dash)
             for x in stride(from: -reach - shift, to: reach, by: dash) {
                 context.fill(
-                    Path(CGRect(x: x, y: 64 * unit, width: dash * 0.5, height: 2.5 * unit)), with: .color(palette.line)
+                    Path(CGRect(x: x, y: 56 * unit, width: dash * 0.5, height: 2.5 * unit)), with: .color(palette.line)
                 )
             }
+            context.translateBy(x: 0, y: -8 * unit)
             drawTruck(&context, unit: unit)
         }
         .accessibilityHidden(true)
@@ -237,7 +239,7 @@ private struct TrailScene: View {
         for index in first...last where random(index, 5) > 0.35 {
             let x = Double(index) * spacing + random(index, 6) * spacing * 0.6 - offset
             let height = (20 + 18 * random(index, 7)) * unit
-            let base = 48 * unit
+            let base = 40 * unit
             for layer in 0..<3 {
                 let top = base - height + Double(layer) * height * 0.24
                 let half = height * (0.14 + 0.07 * Double(layer))
