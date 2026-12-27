@@ -145,10 +145,8 @@ final class FrontDepthCamera: NSObject, DepthCamera, AVCaptureDataOutputSynchron
         guard let base = CVPixelBufferGetBaseAddress(map) else { return nil }
         let rowBytes = CVPixelBufferGetBytesPerRow(map)
         var frame = RawDepthFrame(width: width, height: height, intrinsics: lens.intrinsics, depth: [])
-        // Take the nearest pixel. Blending would invent points between the near and far side of an edge.
-        frame.depth = lens.source.map { source in
-            source < 0 ? 0 : base.load(
-                fromByteOffset: Int(source) / width * rowBytes + Int(source) % width * 4, as: Float.self)
+        frame.depth = lens.correction.straighten { x, y in
+            base.load(fromByteOffset: y * rowBytes + x * 4, as: Float.self)
         }
         if let image, CVPixelBufferGetPixelFormatType(image) == kCVPixelFormatType_32BGRA {
             CVPixelBufferLockBaseAddress(image, .readOnly)
@@ -156,10 +154,10 @@ final class FrontDepthCamera: NSObject, DepthCamera, AVCaptureDataOutputSynchron
             if let pixels = CVPixelBufferGetBaseAddress(image) {
                 let imageRowBytes = CVPixelBufferGetBytesPerRow(image)
                 let (imageWidth, imageHeight) = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
-                frame.color = lens.source.map { source in
-                    guard source >= 0 else { return SIMD4(0, 0, 0, 255) }
-                    let x = (Int(source) % width * 2 + 1) * imageWidth / (2 * width)
-                    let y = (Int(source) / width * 2 + 1) * imageHeight / (2 * height)
+                frame.color = (0..<(width * height)).map { i in
+                    guard let place = lens.correction.nearest(i) else { return SIMD4(0, 0, 0, 255) }
+                    let x = (place.x * 2 + 1) * imageWidth / (2 * width)
+                    let y = (place.y * 2 + 1) * imageHeight / (2 * height)
                     let bgra = pixels.load(fromByteOffset: y * imageRowBytes + x * 4, as: SIMD4<UInt8>.self)
                     return SIMD4(bgra.z, bgra.y, bgra.x, 255)
                 }
@@ -169,58 +167,29 @@ final class FrontDepthCamera: NSObject, DepthCamera, AVCaptureDataOutputSynchron
     }
 }
 
-/// For each pixel of an ideal camera, the pixel of the real, slightly curved camera image that shows the same thing.
-struct LensMap {
+/// The front camera's calibration at the size of the depth image.
+private struct LensMap {
     let intrinsics: Intrinsics
-    /// Index of the source pixel, or -1 if it falls outside the image.
-    let source: [Int32]
-    private let width: Int
-    private let height: Int
+    let correction: LensCorrection
     private let focalLength: Float
 
     init(_ calibration: AVCameraCalibrationData, width: Int, height: Int) {
         let size = calibration.intrinsicMatrixReferenceDimensions
         let matrix = calibration.intrinsicMatrix
-        self.width = width
-        self.height = height
         focalLength = matrix.columns.0.x
         intrinsics = Intrinsics(fx: matrix.columns.0.x, fy: matrix.columns.1.y, cx: matrix.columns.2.x, cy: matrix.columns.2.y)
             .scaled(fromWidth: Float(size.width), height: Float(size.height), toWidth: width, height: height)
         let table = calibration.lensDistortionLookupTable.map { data in
             data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
         } ?? []
-        source = Self.sourcePixels(
+        correction = LensCorrection(
             table: table, width: width, height: height,
             centerX: Float(calibration.lensDistortionCenter.x / size.width) * Float(width) - 0.5,
             centerY: Float(calibration.lensDistortionCenter.y / size.height) * Float(height) - 0.5)
     }
 
     func fits(_ calibration: AVCameraCalibrationData, width: Int, height: Int) -> Bool {
-        self.width == width && self.height == height && focalLength == calibration.intrinsicMatrix.columns.0.x
-    }
-
-    /// `table` gives the outward shift, as a share of the radius, at equal steps from the center to the farthest corner.
-    static func sourcePixels(table: [Float], width: Int, height: Int, centerX: Float, centerY: Float) -> [Int32] {
-        let farX = max(centerX, Float(width - 1) - centerX)
-        let farY = max(centerY, Float(height - 1) - centerY)
-        let farthest = (farX * farX + farY * farY).squareRoot()
-        var source = [Int32](repeating: -1, count: width * height)
-        for v in 0..<height {
-            for u in 0..<width {
-                let (dx, dy) = (Float(u) - centerX, Float(v) - centerY)
-                var shift: Float = 0
-                if table.count > 1 {
-                    let place = min((dx * dx + dy * dy).squareRoot() / farthest, 1) * Float(table.count - 1)
-                    let index = min(Int(place), table.count - 2)
-                    let share = place - Float(index)
-                    shift = table[index] * (1 - share) + table[index + 1] * share
-                }
-                let x = Int((centerX + dx * (1 + shift)).rounded())
-                let y = Int((centerY + dy * (1 + shift)).rounded())
-                if x >= 0, y >= 0, x < width, y < height { source[v * width + u] = Int32(y * width + x) }
-            }
-        }
-        return source
+        correction.width == width && correction.height == height && focalLength == calibration.intrinsicMatrix.columns.0.x
     }
 }
 

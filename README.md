@@ -8,6 +8,7 @@ An iPhone app that shows live readings from the phone's sensors. It needs iOS 17
 - **Location** has GPS speed, GPS position and the compass.
 - **Motion** has the combined and raw motion sensors.
 - **Phone** has the barometer, steps and activity, and device readings.
+- **3D Scan** makes 3D models with the front TrueDepth camera or the back LiDAR.
 
 The gear button opens Settings, where **Tricorder mode** restyles the readings after Star Trek: The Next
 Generation. It's off by default.
@@ -23,10 +24,30 @@ Generation. It's off by default.
 | Steps and activity | Activity type, steps, distance, floors, pace, cadence |
 | Device | Battery, temperature state, orientation, brightness, proximity, microphone level |
 
-A dash means the phone has no valid reading for that value. Nothing is saved or sent anywhere.
+A dash means the phone has no valid reading for that value. Readings are never saved, and nothing is sent anywhere.
 
-iOS does not let apps read the ambient light sensor or the actual temperature. The app leaves out the
-cameras, LiDAR, Face ID, NFC and ultra-wideband because they don't produce simple readings.
+iOS does not let apps read the ambient light sensor or the actual temperature. The app leaves out
+Face ID, NFC and ultra-wideband because they don't produce simple readings.
+
+## 3D scanning
+
+Use the **front camera** for faces and objects up to about half a meter, 25 to 40 cm away. Use the **back LiDAR**
+for furniture and rooms. It needs an iPhone Pro. Its depth image is too coarse for small objects.
+
+For the most accurate scan:
+
+- Move slowly, and keep part of what you already scanned in view.
+- Finish where you started. The app then lines up the whole scan again, which removes most of the drift.
+- Lower **Ignore beyond** until the background disappears. This matters most if you turn the object, not the phone.
+- Avoid black, shiny and see-through surfaces. They reflect too little of the sensor's light.
+- Correct the size once per sensor: scan something of known length, tap **Measure**, tap both ends, then
+  **Correct size**. The app applies the same correction to every later scan with that sensor.
+
+Scans stay on the phone. You can share them as PLY, with colors, or STL for 3D printing. Both are in millimeters.
+
+The scanning code in `SensorsApp/Scanner/Engine` is tested on computed shapes, where the exact error is known. With
+estimated sensor noise, a head-sized object comes out within about 0.2 mm on average with the front camera, and a
+4 × 5 m room within 3 to 6 mm with the LiDAR. Real sensors also have errors that the tests don't cover, so expect more.
 
 ## Put it on your iPhone with a Mac
 
@@ -48,3 +69,6 @@ iPhones refuse unsigned apps, so a sideloading tool has to sign it with your App
 ## Simulator
 
 The simulator has no motion hardware, so the app shows fixed sample values there and says so.
+It has no depth sensors either, so **3D Scan** scans a computed head.
+
+The Debug build is optimized, because scanning is too slow without it.

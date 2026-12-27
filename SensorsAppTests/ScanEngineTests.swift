@@ -76,6 +76,35 @@ struct ScanEngineTests {
         #expect(mesh.positions.allSatisfy { $0.x < 10 })
     }
 
+    @Test func lensCorrectionStraightensABentWall() {
+        // A lens that pushes things outward by up to 4%, looking at a slanted wall.
+        let camera = Intrinsics(fx: 296, fy: 296, cx: 159.5, cy: 119.5)
+        let table = (0...40).map { 0.04 * pow(Float($0) / 40, 2) }
+        let correction = LensCorrection(table: table, width: 320, height: 240, centerX: 159.5, centerY: 119.5)
+        func wall(_ u: Float, _ v: Float) -> Float { 1 / (2.5 + 1.5 * (u - camera.cx) / camera.fx) }
+
+        // The bent image: each real pixel shows what an ideal camera sees nearer to the center.
+        let farthest = Float(199.38)
+        var bent = [Float](repeating: 0, count: 320 * 240)
+        for v in 0..<240 {
+            for u in 0..<320 {
+                let (dx, dy) = (Float(u) - 159.5, Float(v) - 119.5)
+                var shrink: Float = 1
+                for _ in 0..<20 {
+                    let radius = (dx * dx + dy * dy).squareRoot() * shrink / farthest
+                    shrink = 1 / (1 + 0.04 * radius * radius)
+                }
+                bent[v * 320 + u] = wall(159.5 + dx * shrink, 119.5 + dy * shrink)
+            }
+        }
+        let straight = correction.straighten { x, y in bent[y * 320 + x] }
+        var worst: Float = 0
+        for v in 20..<220 {
+            for u in 20..<300 { worst = max(worst, abs(straight[v * 320 + u] - wall(Float(u), Float(v)))) }
+        }
+        #expect(worst < 0.00005)
+    }
+
     @Test func scanFilesKeepTheirContents() throws {
         var mesh = ScanMesh()
         for i in 0..<3 { addTriangle(at: SIMD3(Float(i), 0.25, 0), to: &mesh, shared: false) }
