@@ -29,7 +29,7 @@ The gear button opens Settings, where you choose a display mode:
 | Compass | True and magnetic heading |
 | Motion, combined by iOS | Attitude, rotation rate, gravity, acceleration without gravity, calibrated magnetic field, heading |
 | Motion, raw sensors | Accelerometer, gyroscope, magnetometer |
-| Barometer | Air pressure, height change, altitude above sea level |
+| Barometer | Air pressure, cabin altitude, height change, altitude above sea level |
 | Steps and activity | Activity type, steps, distance, floors, pace, cadence |
 | Device | Battery, temperature state, orientation, brightness, proximity, microphone level |
 
@@ -44,6 +44,7 @@ iOS does not let apps read the ambient light sensor, the air temperature or a li
 | --- | --- | --- |
 | Recording | Saves any readings up to 10 times a second, shows graphs and shares a CSV file | Pauses while the app is in the background |
 | Drive | 0–50 and 0–100 km/h or 0–60 mph time, top speed, g-force | GPS gives about one speed a second, so times are off by a few tenths |
+| Flight | Speed, altitude, climb, cabin pressure, bumps, flight time and time left | Works in airplane mode. See below |
 | Rangefinder | Distance to what you aim at, in four ways | See below |
 | Distance to iPhone | Distance to another iPhone, using ultra-wideband | Both need this app open on that page, and an iPhone 11 or later, but not an SE or 16e |
 | 3D Scan | 3D models of objects and rooms | See below |
@@ -56,6 +57,28 @@ iOS does not let apps read the ambient light sensor, the air temperature or a li
 | Radiation counter | Counts bright specks while the camera is covered | Experimental and not checked against a real source. It can't tell whether a place is safe |
 
 None of them needs a paid Apple developer account.
+
+### Flight
+
+It needs no connection, but the phone has to see satellites, so sit at a window and hold it close to the glass. The first
+fix can take several minutes in airplane mode. The cabin pressure and the bumps work in any seat.
+
+- **GPS altitude** is the plane's height above sea level. **Cabin altitude** is the height where outdoor air would be as
+  thin as the air in the cabin. Pilots and seat screens show an altitude based on air pressure, which can differ from
+  GPS by hundreds of meters.
+- **Bank** comes from how quickly the direction changes. **Bumps** need the phone to lie still, such as on the tray table.
+- The **outside air** and the speed compared with sound are estimates from a standard atmosphere and ignore wind.
+- **Time left** assumes a straight line at the current speed, so the real flight takes longer. The 7,954 airports in the
+  app are from [airportsdata](https://pypi.org/project/airportsdata/). Its license is in `AIRPORTS-LICENSE.txt`.
+- The app notices takeoff above 234 km/h and landing below 144 km/h, so fast trains count too. If GPS misses the takeoff,
+  choose **Took off now** in the menu.
+- Measuring pauses while the phone is locked. The distance then continues in a straight line, but bumps and the highest
+  values from that time are missing. The page keeps the screen on, which uses battery.
+
+To save the whole flight as graphs, record **GPS speed**, **GPS altitude** and **Cabin altitude** once a second.
+
+If you install with a free Apple account, install shortly before you travel and open the app once while you have a
+connection. It stops opening after 7 days, which may be before the flight home.
 
 ### Rangefinder
 

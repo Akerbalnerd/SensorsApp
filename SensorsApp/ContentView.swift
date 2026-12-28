@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var customPage = CustomPage()
     @State private var recorder = Recorder()
     @State private var drive = DriveSession()
+    @State private var flight = FlightSession()
     @AppStorage(DisplayMode.storageKey) private var displayMode = DisplayMode.standard
     @State private var tab = Tab.page
     @State private var isShowingSettings = false
@@ -44,6 +45,7 @@ struct ContentView: View {
         .environment(customPage)
         .environment(recorder)
         .environment(drive)
+        .environment(flight)
         .environment(\.displayMode, displayMode)
         .tint(displayMode.tint)
         .onChange(of: displayMode, initial: true) {
@@ -55,6 +57,7 @@ struct ContentView: View {
             await sensors.run {
                 recorder.refresh(from: sensors)
                 drive.refresh(from: sensors)
+                flight.refresh(from: sensors)
             }
         }
         .onChange(of: scenePhase) {

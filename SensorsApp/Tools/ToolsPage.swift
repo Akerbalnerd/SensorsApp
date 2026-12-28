@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case recording, drive
+    case recording, drive, flight
     case rangefinder, distanceFinder, scan
     case metalDetector, spectrum, light, pulse, bluetooth, infrared, radiation
 
@@ -11,6 +11,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .recording: "Recording"
         case .drive: "Drive"
+        case .flight: "Flight"
         case .rangefinder: "Rangefinder"
         case .distanceFinder: "Distance to iPhone"
         case .scan: "3D Scan"
@@ -28,6 +29,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .recording: "Save readings as a graph and spreadsheet"
         case .drive: "Acceleration times, top speed and g-force"
+        case .flight: "Altitude, cabin pressure, bumps and time left"
         case .rangefinder: "How far away something is"
         case .distanceFinder: "To another iPhone running this app"
         case .scan: "3D models of objects and rooms"
@@ -45,6 +47,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .recording: "record.circle"
         case .drive: "car"
+        case .flight: "airplane"
         case .rangefinder: "scope"
         case .distanceFinder: "iphone.radiowaves.left.and.right"
         case .scan: "cube.transparent"
@@ -59,7 +62,7 @@ enum Tool: String, CaseIterable, Identifiable {
     }
 
     static let sections: [(title: String, tools: [Tool])] = [
-        ("Record and drive", [.recording, .drive]),
+        ("Record and travel", [.recording, .drive, .flight]),
         ("Measure", [.rangefinder, .distanceFinder, .scan]),
         ("Detect", [.metalDetector, .spectrum, .light, .pulse, .bluetooth, .infrared, .radiation]),
     ]
@@ -83,6 +86,7 @@ struct ToolsPage: View {
                 switch tool {
                 case .recording: RecordingView()
                 case .drive: DriveView()
+                case .flight: FlightView()
                 case .rangefinder: RangefinderView()
                 case .distanceFinder: DistanceFinderView()
                 case .scan: ScannerView()
