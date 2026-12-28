@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var recorder = Recorder()
     @State private var drive = DriveSession()
     @State private var flight = FlightSession()
+    @State private var live = LiveReadings()
     @AppStorage(DisplayMode.storageKey) private var displayMode = DisplayMode.standard
     @State private var tab = Tab.page
     @State private var isShowingSettings = false
@@ -46,6 +47,7 @@ struct ContentView: View {
         .environment(recorder)
         .environment(drive)
         .environment(flight)
+        .environment(live)
         .environment(\.displayMode, displayMode)
         .tint(displayMode.tint)
         .onChange(of: displayMode, initial: true) {
@@ -58,9 +60,16 @@ struct ContentView: View {
                 recorder.refresh(from: sensors)
                 drive.refresh(from: sensors)
                 flight.refresh(from: sensors)
+                live.refresh(from: sensors, flight: flight)
             }
         }
-        .onChange(of: scenePhase) {
+        // The destination and the airports belong to the Flight page, but the Live Activity may show them.
+        .task(id: live.isOn && live.needsDestination) {
+            if live.isOn, live.needsDestination { await flight.loadAirports() }
+        }
+        .onChange(of: scenePhase, initial: true) {
+            live.isInFront = scenePhase == .active
+            sensors.isInBackground = scenePhase == .background
             if scenePhase == .background { sensors.device.stopMicrophone() }
         }
     }

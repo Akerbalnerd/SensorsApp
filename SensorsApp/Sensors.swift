@@ -30,6 +30,8 @@ final class Sensors {
     @ObservationIgnored private var requests: [UUID: SensorNeeds] = [:]
     @ObservationIgnored private var lastNeeded: [SensorNeeds: Date] = [:]
     @ObservationIgnored private var isRunning = false
+    /// Set while the app runs in the background for a Live Activity.
+    @ObservationIgnored var isInBackground = false
     /// What is switched on now.
     @ObservationIgnored private(set) var active: SensorNeeds = []
 
@@ -46,8 +48,9 @@ final class Sensors {
         while !Task.isCancelled {
             refresh()
             onRefresh()
-            // Nothing on screen changes quickly when no sensor is needed.
-            try? await Task.sleep(for: .milliseconds(active.isEmpty ? 500 : 100))
+            // Nothing changes quickly when no sensor is needed, or only GPS and the compass with nobody watching.
+            let isSlow = active.isEmpty || isInBackground && active.isSubset(of: [.location, .heading])
+            try? await Task.sleep(for: .milliseconds(isSlow ? 500 : 100))
         }
         isRunning = false
     }

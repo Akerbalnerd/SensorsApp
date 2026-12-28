@@ -9,10 +9,22 @@ final class LocationSensor: NSObject {
     private(set) var isDenied = false
     private(set) var isApproximate = false
 
+    /// Keeps the app running and measuring while it isn't in front, for as long as the position is wanted.
+    @ObservationIgnored var runsInBackground = false {
+        didSet {
+            guard runsInBackground != oldValue else { return }
+            // Applies to updates that start from now on.
+            manager.stopUpdatingLocation()
+            updatePower()
+        }
+    }
+
     private let manager = CLLocationManager()
     @ObservationIgnored private var isAllowed = false
     @ObservationIgnored private var wantsPosition = false
     @ObservationIgnored private var wantsHeading = false
+    /// Without it iOS may still pause the app after a minute or so.
+    @ObservationIgnored private var backgroundSession: CLBackgroundActivitySession?
 
     private func start() {
         manager.delegate = self
@@ -37,6 +49,14 @@ final class LocationSensor: NSObject {
 
     private func updatePower() {
         guard isAllowed else { return }
+        let runsInBackground = runsInBackground && wantsPosition
+        manager.allowsBackgroundLocationUpdates = runsInBackground
+        if !runsInBackground {
+            backgroundSession?.invalidate()
+            backgroundSession = nil
+        } else if backgroundSession == nil {
+            backgroundSession = CLBackgroundActivitySession()
+        }
         if wantsPosition { manager.startUpdatingLocation() } else { manager.stopUpdatingLocation() }
         guard CLLocationManager.headingAvailable() else { return }
         if wantsHeading { manager.startUpdatingHeading() } else { manager.stopUpdatingHeading() }

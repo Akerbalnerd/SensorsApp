@@ -36,7 +36,7 @@ struct RecordingView: View {
                 .disabled(recorder.readings.isEmpty)
                 if let problem = recorder.problem { ProblemLabel(problem) }
             } footer: {
-                Text("Recording goes on while you use the rest of the app. It pauses while the app is in the background or the iPhone is locked.")
+                Text("Recording goes on while you use the rest of the app. It pauses while the app is in the background or the iPhone is locked, unless a Live Activity is on.")
             }
 
             Section("What to record") {

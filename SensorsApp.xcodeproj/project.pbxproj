@@ -8,10 +8,14 @@
 		5E5050000000000000000002 /* SensorsAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SensorsAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E5050000000000000000007 /* SensorsAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SensorsAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E5050000000000000000008 /* SensorsAppUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SensorsAppUITests; sourceTree = "<group>"; };
+		5E5050000000000000000009 /* SensorsAppWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SensorsAppWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E505000000000000000000A /* SensorsAppWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SensorsAppWidgets; sourceTree = "<group>"; };
+		5E505000000000000000000B /* SensorsAppShared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SensorsAppShared; sourceTree = "<group>"; };
+		5E505000000000000000000C /* SensorsAppWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5E5050000000000000000009; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5E5050000000000000000003 /* SensorsApp */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SensorsApp; sourceTree = "<group>"; };
 		5E5050000000000000000004 /* SensorsAppTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SensorsAppTests; sourceTree = "<group>"; };
-		5E5050000000000000000005 = {isa = PBXGroup; children = (5E5050000000000000000003, 5E5050000000000000000004, 5E5050000000000000000008, 5E5050000000000000000006); sourceTree = "<group>"; };
-		5E5050000000000000000006 /* Products */ = {isa = PBXGroup; children = (5E5050000000000000000001, 5E5050000000000000000002, 5E5050000000000000000007); name = Products; sourceTree = "<group>"; };
+		5E5050000000000000000005 = {isa = PBXGroup; children = (5E5050000000000000000003, 5E505000000000000000000B, 5E505000000000000000000A, 5E5050000000000000000004, 5E5050000000000000000008, 5E5050000000000000000006); sourceTree = "<group>"; };
+		5E5050000000000000000006 /* Products */ = {isa = PBXGroup; children = (5E5050000000000000000001, 5E5050000000000000000009, 5E5050000000000000000002, 5E5050000000000000000007); name = Products; sourceTree = "<group>"; };
 		5E5050000000000000000010 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -48,13 +52,54 @@
 			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5E5050000000000000000019 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E505000000000000000001A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E505000000000000000001B = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E505000000000000000001C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (5E505000000000000000000C);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E5050000000000000000028 /* SensorsAppWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E5050000000000000000034;
+			buildPhases = (5E5050000000000000000019, 5E505000000000000000001A, 5E505000000000000000001B);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (5E505000000000000000000A, 5E505000000000000000000B);
+			name = SensorsAppWidgets;
+			productName = SensorsAppWidgets;
+			productReference = 5E5050000000000000000009;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5E5050000000000000000029 = {isa = PBXContainerItemProxy; containerPortal = 5E5050000000000000000024; proxyType = 1; remoteGlobalIDString = 5E5050000000000000000028; remoteInfo = SensorsAppWidgets; };
+		5E505000000000000000002A = {isa = PBXTargetDependency; target = 5E5050000000000000000028; targetProxy = 5E5050000000000000000029; };
 		5E5050000000000000000020 /* SensorsApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5E5050000000000000000030;
-			buildPhases = (5E5050000000000000000010, 5E5050000000000000000011, 5E5050000000000000000012);
+			buildPhases = (5E5050000000000000000010, 5E5050000000000000000011, 5E5050000000000000000012, 5E505000000000000000001C);
 			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (5E5050000000000000000003);
+			dependencies = (5E505000000000000000002A);
+			fileSystemSynchronizedGroups = (5E5050000000000000000003, 5E505000000000000000000B);
 			name = SensorsApp;
 			productName = SensorsApp;
 			productReference = 5E5050000000000000000001;
@@ -94,7 +139,7 @@
 			productRefGroup = 5E5050000000000000000006;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (5E5050000000000000000020, 5E5050000000000000000021, 5E5050000000000000000025);
+			targets = (5E5050000000000000000020, 5E5050000000000000000028, 5E5050000000000000000021, 5E5050000000000000000025);
 		};
 		5E5050000000000000000040 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -111,7 +156,7 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Lists the Bluetooth devices around you and how strong their signals are.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse, and looks for infrared light and radiation. Pictures and scans stay on your iPhone unless you share them.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds another iPhone running this app, to measure the distance to it.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading, also on the lock screen while you have a Live Activity on.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows how loud it is around you and which frequencies there are. Sound is never recorded or saved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Shows your steps, activity and barometer readings.";
 				INFOPLIST_KEY_NSNearbyInteractionUsageDescription = "Measures the distance to another iPhone running this app.";
@@ -138,7 +183,7 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Lists the Bluetooth devices around you and how strong their signals are.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Makes 3D scans and measures distance, light and pulse, and looks for infrared light and radiation. Pictures and scans stay on your iPhone unless you share them.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds another iPhone running this app, to measure the distance to it.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your GPS speed, position and compass heading, also on the lock screen while you have a Live Activity on.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Shows how loud it is around you and which frequencies there are. Sound is never recorded or saved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Shows your steps, activity and barometer readings.";
 				INFOPLIST_KEY_NSNearbyInteractionUsageDescription = "Measures the distance to another iPhone running this app.";
@@ -211,6 +256,58 @@
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
+		};
+		5E5050000000000000000048 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Sensors;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.akerbalnerd.SensorsApp.Widgets;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5E5050000000000000000049 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Sensors;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.akerbalnerd.SensorsApp.Widgets;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		5E5050000000000000000034 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (5E5050000000000000000048, 5E5050000000000000000049);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		5E5050000000000000000030 = {
 			isa = XCConfigurationList;

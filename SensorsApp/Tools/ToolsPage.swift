@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case recording, drive, flight
+    case recording, drive, flight, liveActivity
     case rangefinder, distanceFinder, scan
     case metalDetector, spectrum, light, pulse, bluetooth, infrared, radiation
 
@@ -12,6 +12,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .recording: "Recording"
         case .drive: "Drive"
         case .flight: "Flight"
+        case .liveActivity: "Live Activity"
         case .rangefinder: "Rangefinder"
         case .distanceFinder: "Distance to iPhone"
         case .scan: "3D Scan"
@@ -30,6 +31,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .recording: "Save readings as a graph and spreadsheet"
         case .drive: "Acceleration times, top speed and g-force"
         case .flight: "Altitude, cabin pressure, bumps and time left"
+        case .liveActivity: "Readings on the lock screen and Dynamic Island"
         case .rangefinder: "How far away something is"
         case .distanceFinder: "To another iPhone running this app"
         case .scan: "3D models of objects and rooms"
@@ -48,6 +50,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .recording: "record.circle"
         case .drive: "car"
         case .flight: "airplane"
+        case .liveActivity: "lock.iphone"
         case .rangefinder: "scope"
         case .distanceFinder: "iphone.radiowaves.left.and.right"
         case .scan: "cube.transparent"
@@ -62,7 +65,7 @@ enum Tool: String, CaseIterable, Identifiable {
     }
 
     static let sections: [(title: String, tools: [Tool])] = [
-        ("Record and travel", [.recording, .drive, .flight]),
+        ("Record and travel", [.recording, .drive, .flight, .liveActivity]),
         ("Measure", [.rangefinder, .distanceFinder, .scan]),
         ("Detect", [.metalDetector, .spectrum, .light, .pulse, .bluetooth, .infrared, .radiation]),
     ]
@@ -71,6 +74,7 @@ enum Tool: String, CaseIterable, Identifiable {
 /// The Tools tab.
 struct ToolsPage: View {
     @Environment(Recorder.self) private var recorder
+    @Environment(LiveReadings.self) private var live
 
     var body: some View {
         NavigationStack {
@@ -87,6 +91,7 @@ struct ToolsPage: View {
                 case .recording: RecordingView()
                 case .drive: DriveView()
                 case .flight: FlightView()
+                case .liveActivity: LiveReadingsView()
                 case .rangefinder: RangefinderView()
                 case .distanceFinder: DistanceFinderView()
                 case .scan: ScannerView()
@@ -102,12 +107,18 @@ struct ToolsPage: View {
         }
     }
 
+    private func status(of tool: Tool) -> String? {
+        if tool == .recording, recorder.isRecording { return "Recording now" }
+        if tool == .liveActivity, live.isOn { return "On" }
+        return nil
+    }
+
     private func row(_ tool: Tool) -> some View {
         NavigationLink(value: tool) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tool.title)
-                    Text(tool == .recording && recorder.isRecording ? "Recording now" : tool.summary)
+                    Text(status(of: tool) ?? tool.summary)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
