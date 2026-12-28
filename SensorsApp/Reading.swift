@@ -31,7 +31,7 @@ enum Reading: String, CaseIterable, Identifiable {
     case attitude, quaternion, fusedRotationRate, gravity, userAcceleration
     case calibratedMagneticField, magneticCalibration, fusedHeading
     case accelerometer, gyroscope, magnetometer
-    case pressure, relativeAltitude, absoluteAltitude, absoluteAltitudeAccuracy
+    case pressure, cabinAltitude, relativeAltitude, absoluteAltitude, absoluteAltitudeAccuracy
     case activity, activityConfidence, steps, distance, floorsUp, floorsDown, pace, cadence
     case battery, power, thermalState, orientation, brightness, proximity, timesCovered, soundLevel
 
@@ -46,7 +46,7 @@ enum Reading: String, CaseIterable, Identifiable {
         case .attitude, .quaternion, .fusedRotationRate, .gravity, .userAcceleration,
              .calibratedMagneticField, .magneticCalibration, .fusedHeading: .fused
         case .accelerometer, .gyroscope, .magnetometer: .raw
-        case .pressure, .relativeAltitude, .absoluteAltitude, .absoluteAltitudeAccuracy: .barometer
+        case .pressure, .cabinAltitude, .relativeAltitude, .absoluteAltitude, .absoluteAltitudeAccuracy: .barometer
         case .activity, .activityConfidence, .steps, .distance, .floorsUp, .floorsDown, .pace, .cadence: .steps
         case .battery, .power, .thermalState, .orientation, .brightness, .proximity, .timesCovered, .soundLevel:
             .device
@@ -80,6 +80,7 @@ enum Reading: String, CaseIterable, Identifiable {
         case .gyroscope: "Gyroscope"
         case .magnetometer: "Magnetometer"
         case .pressure: "Air pressure"
+        case .cabinAltitude: "Cabin altitude"
         case .relativeAltitude: "Height change since opening"
         case .absoluteAltitude: "Altitude above sea level"
         case .absoluteAltitudeAccuracy: "Sea level altitude accuracy"
@@ -211,6 +212,9 @@ extension Reading {
 
         case .pressure:
             return ReadingValue(barometer.pressure, decimals: 1, unit: "hPa")
+        case .cabinAltitude:
+            // Only from the pressure, so on the ground it changes with the weather.
+            return ReadingValue(barometer.pressure.flatMap(StandardAir.altitude), decimals: 0, unit: "m")
         case .relativeAltitude:
             return ReadingValue(barometer.relativeAltitude, unit: "m")
         case .absoluteAltitude:
@@ -256,7 +260,7 @@ extension Reading {
     }
 }
 
-private extension CLLocation {
+extension CLLocation {
     // Core Location marks an unusable position or altitude through its accuracy.
     var validCoordinate: CLLocationCoordinate2D? { horizontalAccuracy >= 0 ? coordinate : nil }
     var validAltitude: Double? { verticalAccuracy > 0 ? altitude : nil }

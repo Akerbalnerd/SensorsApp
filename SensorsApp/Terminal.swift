@@ -126,6 +126,7 @@ extension Reading {
         case .gyroscope: "gyro.raw"
         case .magnetometer: "mag.raw"
         case .pressure: "pressure"
+        case .cabinAltitude: "cabin.alt"
         case .relativeAltitude: "height.chg"
         case .absoluteAltitude: "sea.level"
         case .absoluteAltitudeAccuracy: "sea.acc"

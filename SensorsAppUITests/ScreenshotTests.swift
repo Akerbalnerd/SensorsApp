@@ -151,7 +151,7 @@ final class ScreenshotTests: XCTestCase {
         goBack(app)
 
         for (tool, value) in [
-            ("drive", "s"), ("metalDetector", "µT"), ("spectrum", "Hz"), ("light", "lux"), ("pulse", "bpm"),
+            ("drive", "s"), ("flight", "km/h"), ("metalDetector", "µT"), ("spectrum", "Hz"), ("light", "lux"), ("pulse", "bpm"),
             ("distanceFinder", "3.27 m"), ("infrared", "simulator"), ("radiation", "Counting"),
         ] {
             openTool(tool, in: app)
