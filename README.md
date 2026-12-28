@@ -42,9 +42,10 @@ iOS does not let apps read the ambient light sensor, the air temperature or a li
 
 | Tool | What it does | Good to know |
 | --- | --- | --- |
-| Recording | Saves any readings up to 10 times a second, shows graphs and shares a CSV file | Pauses while the app is in the background |
+| Recording | Saves any readings up to 10 times a second, shows graphs and shares a CSV file | Pauses while the app is in the background, unless a Live Activity is on |
 | Drive | 0–50 and 0–100 km/h or 0–60 mph time, top speed, g-force | GPS gives about one speed a second, so times are off by a few tenths |
 | Flight | Speed, altitude, climb, cabin pressure, bumps, flight time and time left | Works in airplane mode. See below |
+| Live Activity | One main reading and up to three more on the lock screen and in the Dynamic Island | Works in airplane mode. See below |
 | Rangefinder | Distance to what you aim at, in four ways | See below |
 | Distance to iPhone | Distance to another iPhone, using ultra-wideband | Both need this app open on that page, and an iPhone 11 or later, but not an SE or 16e |
 | 3D Scan | 3D models of objects and rooms | See below |
@@ -72,13 +73,29 @@ fix can take several minutes in airplane mode. The cabin pressure and the bumps 
   app are from [airportsdata](https://pypi.org/project/airportsdata/). Its license is in `AIRPORTS-LICENSE.txt`.
 - The app notices takeoff above 234 km/h and landing below 144 km/h, so fast trains count too. If GPS misses the takeoff,
   choose **Took off now** in the menu.
-- Measuring pauses while the phone is locked. The distance then continues in a straight line, but bumps and the highest
+- Measuring pauses while the phone is locked, unless a Live Activity is on. The distance then continues in a straight line, but bumps and the highest
   values from that time are missing. The page keeps the screen on, which uses battery.
 
 To save the whole flight as graphs, record **GPS speed**, **GPS altitude** and **Cabin altitude** once a second.
 
 If you install with a free Apple account, install shortly before you travel and open the app once while you have a
 connection. It stops opening after 7 days, which may be before the flight home.
+
+### Live Activity
+
+Turn on **Show Live Activity** in **Tools > Live Activity** and choose the readings there. The main reading is also in
+the Dynamic Island. Touch and hold the island to see the others.
+
+- The app updates it on the phone itself, so it needs no connection. iOS decides how often it shows a new value.
+- iOS only lets the app go on in the background while it uses GPS, so GPS stays on whatever you choose. This uses more
+  battery. Closing the app in the app switcher stops the updates. After a minute without any, the Live Activity says so.
+- Recordings and the Flight tool go on while the phone is locked too.
+- iOS ends a Live Activity after 8 hours. Opening the app replaces one that is over an hour old, so on a longer flight
+  open the app once along the way.
+- Removing it from the lock screen turns it off. While it is turned on, it comes back whenever you open the app.
+- The time left, distance left and arrival need a destination, which you choose in the Flight tool.
+- Readings with X, Y and Z show their overall strength. The microphone, proximity sensor and screen brightness are left
+  out, because they don't work in the background.
 
 ### Rangefinder
 
@@ -118,8 +135,9 @@ estimated sensor noise, a head-sized object comes out within about 0.2 mm on ave
 1. Open `SensorsApp.xcodeproj` in Xcode 27 or later. Use an Xcode that is at least as new as the iPhone's iOS
    version, so an iPhone on the iOS 27.3 beta needs Xcode 27.3, which runs on macOS 26.6 or later. An older
    Xcode may refuse to install on a newer iOS.
-2. Select the SensorsApp target, open **Signing & Capabilities**, and choose your Apple account under **Team**.
-   If Xcode says the bundle identifier is taken, change it to something unique.
+2. Select the SensorsApp target, open **Signing & Capabilities**, and choose your Apple account under **Team**. Do the
+   same for the SensorsAppWidgets target, which draws the Live Activity. If Xcode says the bundle identifier is taken,
+   change it to something unique. The one of SensorsAppWidgets has to be the same with `.Widgets` after it.
 3. Connect the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, and press **Run**.
 4. If the iPhone blocks the app, trust your account under **Settings > General > VPN & Device Management**.
 
@@ -140,6 +158,6 @@ slow without it.
 
 ## Power use
 
-GPS, the compass and the motion sensors only run while a page or a recording needs them. Each page says what it needs with
+GPS, the compass and the motion sensors only run while a page, a recording or the Live Activity needs them. Each page says what it needs with
 `needsSensors`. Views redraw only when a value they read changes, so prefer `sensors.speed` and `sensors.second` to
 `sensors.now`, which changes ten times a second. The **Build** workflow prints the processor and memory use of My page.

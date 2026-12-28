@@ -46,7 +46,7 @@ struct FlightView: View {
             LabeledContent("GPS altitude", value: flight.altitudeUnit.text(altitude))
             LabeledContent("Climb", value: flight.altitudeUnit.text(climb: flight.climb))
             LabeledContent("Bank", value: bank)
-            LabeledContent("Horizon is", value: distanceText(altitude.map(Globe.horizon)))
+            LabeledContent("Horizon is", value: sensors.speedUnit.distanceText(altitude.map(Globe.horizon)))
             LabeledContent("Outside air, estimated", value: format(
                 altitude.map(StandardAir.temperature), decimals: 0, unit: "°C"))
             LabeledContent("Compared with sound", value: soundShare)
@@ -56,7 +56,7 @@ struct FlightView: View {
                         Text("\(nearest.airport.shortName), \(nearest.airport.countryName)")
                         if let fix = flight.fix {
                             let direction = compassPoint(Globe.bearing(from: fix.place, to: nearest.airport.place))
-                            Text("\(distanceText(nearest.distance)) \(direction)").font(.footnote)
+                            Text("\(sensors.speedUnit.distanceText(nearest.distance)) \(direction)").font(.footnote)
                         }
                     }
                     .multilineTextAlignment(.trailing)
@@ -95,7 +95,7 @@ struct FlightView: View {
                 if trip.phase == .landed {
                     LabeledContent("Landed", value: trip.landing?.formatted(date: .omitted, time: .shortened) ?? noReading)
                 }
-                LabeledContent("Distance flown", value: distanceText(trip.distance))
+                LabeledContent("Distance flown", value: sensors.speedUnit.distanceText(trip.distance))
                 LabeledContent("Top speed", value: format(
                     trip.topSpeed.map(sensors.speedUnit.convert), decimals: 0, unit: sensors.speedUnit.rawValue))
                 LabeledContent("Highest", value: flight.altitudeUnit.text(trip.highest))
@@ -103,7 +103,7 @@ struct FlightView: View {
         } header: {
             Text("This flight")
         } footer: {
-            Text("Measuring pauses while the iPhone is locked. The screen stays on while the app is open, so bring a charger.")
+            Text("Measuring pauses while the iPhone is locked, unless a Live Activity is on. The screen stays on while the app is open, so bring a charger.")
         }
     }
 
@@ -116,32 +116,16 @@ struct FlightView: View {
             }
             .disabled(flight.airports == nil)
             if let destination = flight.destination {
-                LabeledContent("Distance left", value: distanceText(flight.distanceLeft))
+                LabeledContent("Distance left", value: sensors.speedUnit.distanceText(flight.distanceLeft))
                 LabeledContent("Time left, at least", value: formatDuration(
                     flight.arrival.map { max(0, $0.timeIntervalSince(sensors.second)) }))
-                LabeledContent("Arrival, local time", value: time(flight.arrival, at: destination))
-                LabeledContent("Time there now", value: time(sensors.second, at: destination))
+                LabeledContent("Arrival, local time", value: destination.localTime(flight.arrival))
+                LabeledContent("Time there now", value: destination.localTime(sensors.second))
             }
         } header: {
             Text("Destination")
         } footer: {
             Text("A straight line at the current speed. The real route and the approach take longer.")
-        }
-    }
-
-    private func time(_ date: Date?, at airport: Airport) -> String {
-        guard let date, let zone = TimeZone(identifier: airport.timeZone) else { return noReading }
-        var style = Date.FormatStyle(date: .omitted, time: .shortened)
-        style.timeZone = zone
-        return date.formatted(style)
-    }
-
-    /// In the distance unit that goes with the speed unit.
-    private func distanceText(_ meters: Double?) -> String {
-        switch sensors.speedUnit {
-        case .kilometersPerHour, .metersPerSecond: format(meters.map { $0 / 1000 }, decimals: 0, unit: "km")
-        case .milesPerHour: format(meters.map { $0 / 1609.344 }, decimals: 0, unit: "mi")
-        case .knots: format(meters.map { $0 / 1852 }, decimals: 0, unit: "nmi")
         }
     }
 
@@ -210,7 +194,27 @@ private struct BumpSection: View {
     }
 }
 
-private extension AltitudeUnit {
+extension Airport {
+    func localTime(_ date: Date?) -> String {
+        guard let date, let zone = TimeZone(identifier: timeZone) else { return noReading }
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone = zone
+        return date.formatted(style)
+    }
+}
+
+extension SpeedUnit {
+    /// In the distance unit that goes with the speed unit.
+    func distanceText(_ meters: Double?) -> String {
+        switch self {
+        case .kilometersPerHour, .metersPerSecond: format(meters.map { $0 / 1000 }, decimals: 0, unit: "km")
+        case .milesPerHour: format(meters.map { $0 / 1609.344 }, decimals: 0, unit: "mi")
+        case .knots: format(meters.map { $0 / 1852 }, decimals: 0, unit: "nmi")
+        }
+    }
+}
+
+extension AltitudeUnit {
     func text(_ meters: Double?) -> String {
         // GPS and the barometer aren't good to the last foot.
         let value = meters.map { convert(meters: $0) }

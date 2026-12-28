@@ -162,6 +162,14 @@ final class ScreenshotTests: XCTestCase {
             goBack(app)
         }
 
+        openTool("liveActivity", in: app)
+        element("live-slot-1", in: app).tap()
+        app.buttons["Flight distance left"].firstMatch.tap()
+        let preview = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Distance left'")).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5), "The reading was not chosen")
+        keepScreenshot(of: app)
+        goBack(app)
+
         openTool("bluetooth", in: app)
         XCTAssertTrue(element("Headphones", in: app).exists
             || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Headphones'")).firstMatch
